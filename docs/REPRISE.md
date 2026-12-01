@@ -25,7 +25,7 @@ Mis à jour le 01/12/2026 (v0.6.39). Pour l'historique détaillé et la structur
 ## Prochaines étapes prévues
 
 1. Scènes Party : toutes illustrées depuis la v0.6.39 (Tir à la corde = `TugArt`, autres = fond `ArcadeBackdrop` de `common.dart` + plateau dessiné, Grand Prix = `CarArt`). Pistes : détourer d'autres éléments (coffre, billes…) si foclabroc le demande.
-2. **Sons du Fight Club** (coups, cloche, foule) : sons Pixabay à fournir par foclabroc, à brancher comme ceux de Zombies (`AudioService.playFile`, `startLoop`).
+2. Sons des jeux Party : faits (v0.6.39, `assets/sounds/arcade/`, `arcadeSounds` dans `common.dart`) ; à ajuster selon l'écoute de foclabroc (`tools/arcade_sounds.sh`).
 3. **Casse-mur** : en attente de l'avis de foclabroc.
 4. Idée gardée : **mode télécommande** (un 2e téléphone pilote la partie de la tablette reliée à la cible).
 5. À confirmer sur appareil : TV en 720p (si écran noir / mal cadré : couper « Dessin en 720p » depuis le téléphone), lumières de la 3s (contour), vidéos sur la TV TCL, caméra tablette → TV, VDarts.

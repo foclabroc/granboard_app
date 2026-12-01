@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../game/practice.dart';
+import 'arcade/common.dart' show arcadeSfx;
 import 'dartboard.dart';
 import 'game_fx.dart';
 import 'theme.dart';
@@ -154,11 +155,16 @@ class _RaceTrackState extends State<RaceTrack> {
     if (e!['boost'] case final int p) {
       _boost = p;
       _boostKey++;
+      // turbo (bull) : souffle + moteur ; sinon le moteur
+      if ((e['gain'] as int? ?? 1) >= 2) arcadeSfx('boost');
+      arcadeSfx('engine', volume: .7);
     }
     if (e['spin'] case final int p) {
       _spin = p;
       _spinKey++;
+      arcadeSfx('tire', volume: .8);
     }
+    if (widget.game.finished) arcadeSfx('crowd', volume: .7, delayMs: 600);
   }
 
   @override

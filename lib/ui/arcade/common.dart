@@ -2,13 +2,108 @@
 // du dernier évènement de la partie, textes qui s'envolent, billes
 // brillantes, bandeau des scores.
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../audio.dart';
 import '../../game/practice.dart';
 import '../theme.dart';
 import '../widgets.dart';
+
+/// Bruitage d'un jeu arcade (`assets/sounds/arcade/ar_<name>.ogg`, sons
+/// Pixabay préparés par `tools/arcade_sounds.sh`), éventuellement décalé.
+void arcadeSfx(String name, {double volume = .8, int delayMs = 0}) {
+  void go() => AudioService.instance
+      .playFile('sounds/arcade/ar_$name.ogg', volume: volume);
+  delayMs == 0 ? go() : Timer(Duration(milliseconds: delayMs), go);
+}
+
+final _sfxRnd = Random();
+
+/// Sons d'un nouvel évènement d'un jeu arcade (Zombies a les siens).
+void arcadeSounds(PracticeGame g, Map<String, dynamic> e) {
+  final type = e['type'];
+  switch (g.settings.kind) {
+    case PracticeKind.tugOfWar:
+      if (type == 'pull') arcadeSfx('rope', volume: .9);
+    case PracticeKind.vault:
+      switch (type) {
+        case 'turn':
+          arcadeSfx('click');
+          arcadeSfx('click', volume: .6, delayMs: 140);
+        case 'open':
+          arcadeSfx('vault');
+          arcadeSfx('levelup', volume: .6, delayMs: 600);
+        case 'alarm':
+          arcadeSfx('alarm', volume: .7);
+      }
+    case PracticeKind.fightClub:
+      switch (type) {
+        case 'hit':
+          arcadeSfx('punch${_sfxRnd.nextInt(3) + 1}', volume: .9);
+        case 'blast':
+          arcadeSfx('punch3');
+          arcadeSfx('thud', delayMs: 120);
+        case 'heal':
+          arcadeSfx('levelup', volume: .6);
+      }
+    case PracticeKind.connect4:
+      if (type == 'drop') arcadeSfx('chip', delayMs: 350);
+    case PracticeKind.snakesLadders:
+      if (type == 'move') {
+        arcadeSfx('chip', volume: .5);
+        switch (e['via']) {
+          case 'snake':
+            arcadeSfx('hiss', delayMs: 300);
+          case 'ladder':
+            arcadeSfx('levelup', volume: .7, delayMs: 300);
+        }
+      }
+    case PracticeKind.bowls:
+      if (type == 'ball') {
+        arcadeSfx('thud', volume: .6);
+        arcadeSfx('pool_hit', volume: .4, delayMs: 380);
+      }
+    case PracticeKind.conqueror:
+      switch (type) {
+        case 'claim':
+          arcadeSfx('sword');
+        case 'steal':
+          arcadeSfx('sword');
+          arcadeSfx('horn', volume: .5, delayMs: 200);
+        case 'break':
+          arcadeSfx('wood');
+        case 'shield':
+          arcadeSfx('click');
+      }
+    case PracticeKind.testMatch:
+      switch (type) {
+        case 'bat':
+          arcadeSfx('bat', volume: .8);
+        case 'wicket':
+          arcadeSfx('wood');
+      }
+    case PracticeKind.snooker || PracticeKind.pool:
+      switch (type) {
+        case 'pot' || 'eight':
+          arcadeSfx('pool_hit');
+          arcadeSfx('pocket', delayMs: 260);
+        case 'foul':
+          arcadeSfx('wood', volume: .6);
+      }
+    default:
+      return;
+  }
+  // fin de partie : la foule (et la cloche au Fight Club)
+  if (g.finished) {
+    if (g.settings.kind == PracticeKind.fightClub) {
+      arcadeSfx('bell', volume: .7, delayMs: 300);
+    }
+    arcadeSfx('crowd', volume: .7, delayMs: 500);
+  }
+}
 
 /// Fond illustré d'une scène (`assets/arcade/<name>.jpg`, image Gemini),
 /// recouvert d'un voile sombre pour garder le jeu lisible. Posé en premier
@@ -55,7 +150,9 @@ mixin ArcadeEvents<T extends StatefulWidget> on State<T> {
     if (n == null || n == _seen) return;
     _seen = n;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) onEvent(e!);
+      if (!mounted) return;
+      arcadeSounds(game, e!);
+      onEvent(e);
     });
   }
 

@@ -474,15 +474,17 @@ class _FairPainter extends _TugPainter {
         c.translate(-dst.center.dx, 0);
       }
       final src = Rect.fromLTWH(0, 0, i.width.toDouble(), i.height.toDouble());
-      // contour lumineux à la couleur de l'équipe
-      c.drawImageRect(
-          i,
-          src,
-          dst,
-          Paint()
-            ..colorFilter = ColorFilter.mode(
-                col.withValues(alpha: me ? .9 : .55), BlendMode.srcIn)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      // contour lumineux à la couleur de l'équipe (flou coupé sur la TV)
+      if (!Perf.lite) {
+        c.drawImageRect(
+            i,
+            src,
+            dst,
+            Paint()
+              ..colorFilter = ColorFilter.mode(
+                  col.withValues(alpha: me ? .9 : .55), BlendMode.srcIn)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      }
       c.drawImageRect(
           i, src, dst, Paint()..filterQuality = FilterQuality.medium);
       c.restore();

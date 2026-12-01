@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../audio.dart';
 import '../game/cricket.dart';
 import '../players.dart';
+import 'baked.dart';
 import 'dartboard.dart';
 import 'game_fx.dart';
 import 'game_page.dart' show GamePage;
@@ -188,10 +189,13 @@ class _CricketLayoutState extends State<CricketLayout>
                             // Chaque marque arrive à son tour
                             final st = ((v - i * 0.1) / 0.18).clamp(0.0, 1.0);
                             final sc = Curves.easeOutBack.transform(st);
-                            return Opacity(
+                            // Marque cuite une fois en image (TV fluide),
+                            // puis seulement agrandie et fondue
+                            return Baked(
                               opacity: (st * fade).clamp(0.0, 1.0),
-                              child: Transform.scale(
-                                scale: 0.3 + 0.7 * sc,
+                              scale: 0.3 + 0.7 * sc,
+                              child: Padding(
+                                padding: EdgeInsets.all(size * 0.08),
                                 child: SizedBox.square(
                                   dimension: size,
                                   child: CustomPaint(

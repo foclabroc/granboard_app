@@ -258,7 +258,7 @@ class _GroundPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
-        final o = Offset(w / 2, h / 2);
+    final o = Offset(w / 2, h / 2);
     final field = Rect.fromCenter(center: o, width: w * 0.94, height: h * 0.92);
     // pelouse tondue en bandes
     c.save();

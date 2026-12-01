@@ -43,6 +43,7 @@ flutter:
     - assets/sounds/
     - assets/sounds/turn/
     - assets/sounds/zombies/
+    - assets/sounds/arcade/
     - assets/zombies/
     - assets/fight/
     - assets/tug/
