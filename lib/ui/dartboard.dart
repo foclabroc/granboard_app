@@ -738,6 +738,10 @@ class AnimatedDartboard extends StatefulWidget {
 
   /// Animation du contour imposée (aperçus des options), sinon le réglage.
   final RingAnim? ring;
+
+  /// Décor propre à un jeu, dessiné par-dessus les zones à viser (Poker
+  /// Darts : symboles des couleurs) : (canevas, centre, rayon du double).
+  final void Function(Canvas canvas, Offset center, double r)? decor;
   const AnimatedDartboard({
     super.key,
     required this.size,
@@ -751,6 +755,7 @@ class AnimatedDartboard extends StatefulWidget {
     this.dartColor,
     this.skin,
     this.ring,
+    this.decor,
   });
 
   @override
@@ -920,6 +925,7 @@ class _AnimatedDartboardState extends State<AnimatedDartboard>
                         fxT: _fxc.value,
                         fxAt: _fxAt,
                         fxColor: _fxColor,
+                        decor: widget.decor,
                       ),
                     ),
                   );
@@ -953,7 +959,9 @@ class _HitsPainter extends CustomPainter {
   final double fxT; // 0 → 1
   final int fxAt;
   final Color fxColor;
+  final void Function(Canvas canvas, Offset center, double r)? decor;
   _HitsPainter({
+    this.decor,
     this.fx = BoardFx.none,
     this.fxT = 1,
     this.fxAt = 0,
@@ -1007,6 +1015,7 @@ class _HitsPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = r * 0.012);
     }
+    decor?.call(canvas, c, r);
 
     // Zones touchées : halo qui pulse
     for (var k = 0; k < hits.length; k++) {

@@ -19,6 +19,7 @@ const arcade = [
   PracticeKind.pool,
   PracticeKind.zombies,
   PracticeKind.wallBreaker,
+  PracticeKind.pokerDarts,
 ];
 
 List<X01Player> players(int n) => [

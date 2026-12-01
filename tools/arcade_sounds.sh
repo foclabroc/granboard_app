@@ -15,3 +15,4 @@ one tire 1.0; one chip 0.7; one click 0.5; one vault 2.5
 one alarm 1.6; one thud 1.0; one bat 2.5; one wood 1.0; one hiss 1.8
 one levelup 1.3; one horn 3.0; one sword 1.2
 one cannon 1.2; one explosion 1.8; one bricks 1.6; one clang 1.2
+one pk_deal 0.5; one pk_flip 0.6; one pk_shuffle 2.2; one pk_allin 1.0; one pk_chips 0.8; one pk_win 3.5

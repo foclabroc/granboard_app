@@ -411,8 +411,11 @@ class GameFx {
         if (note != null) _lastNote = key;
         final cible = g.settings.info.party ? '' : 'cible ';
         // Zombies : « 6 zombies · base 5/5 » reste affiché mais n'est pas dit
-        final said = const {PracticeKind.zombies, PracticeKind.wallBreaker}
-                .contains(g.settings.kind)
+        final said = const {
+          PracticeKind.zombies,
+          PracticeKind.wallBreaker,
+          PracticeKind.pokerDarts
+        }.contains(g.settings.kind)
             ? ''
             : '$cible${_speakable(g.targetLabel)}';
         _turn(g, '$before${g.currentPlayer.name}, à toi. $said');

@@ -47,6 +47,7 @@ flutter:
     - assets/zombies/
     - assets/fight/
     - assets/tug/
+    - assets/poker/
     - assets/arcade/
     - assets/tiles/
     - assets/themes/

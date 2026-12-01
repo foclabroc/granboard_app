@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 
 import '../game/practice.dart';
 import 'arcade/common.dart' show arcadeSfx;
+import 'arcade/poker_scene.dart' show pokerBoardDecor;
 import 'dartboard.dart';
 import 'game_fx.dart';
 import 'theme.dart';
@@ -67,6 +68,11 @@ class GrandPrixLayout extends StatelessWidget {
                           targets: game.finished ? const [] : game.targetZones,
                           win: game.finished,
                           dartColor: colorOf(game.current),
+                          decor:
+                              game.settings.kind == PracticeKind.pokerDarts &&
+                                      !game.finished
+                                  ? pokerBoardDecor(game)
+                                  : null,
                         ),
                       ),
                     ),

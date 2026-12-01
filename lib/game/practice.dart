@@ -72,6 +72,7 @@ enum PracticeKind {
   zombies,
   // v0.6.40
   wallBreaker,
+  pokerDarts,
 }
 
 /// Réglages proposés pour chaque jeu.
@@ -368,6 +369,9 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
       maxPlayers: 4),
   PracticeKind.wallBreaker: PracticeInfo('Casse-mur',
       'À chaque tour, un mur neuf et 3 boulets : l\'endroit visé sur la cible est l\'endroit touché sur le mur. Simple = 1 brique + 1 éclat, double = croix, triple et 25 = carré 3 × 3, bull = gros trou. Dès la manche 2 : blocs de fer (2 coups) et explosifs (font sauter autour). Mur entièrement détruit : +100.',
+      rounds: [3, 5, 8], defaultRounds: 5, party: true),
+  PracticeKind.pokerDarts: PracticeInfo('Poker Darts',
+      'Chaque fléchette tire une carte : le numéro est la valeur (1 = As, 11 Valet, 12 Dame, 13 Roi), l\'anneau la couleur (simple intérieur ♣, triple ♦, simple extérieur ♥, double ♠), le bull un joker ; 14 à 20 = carte brûlée. 2 tours par donne, meilleure main de 5 cartes : chacun gagne les jetons de sa main, la meilleure main de la table +50.',
       rounds: [3, 5, 8], defaultRounds: 5, party: true),
   PracticeKind.timeAttack: PracticeInfo('Contre la montre',
       'Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours (de « suivant » à ta dernière fléchette). Bust = retour au score de début de manche. Le meilleur temps gagne.',
@@ -811,6 +815,9 @@ class PracticeGame implements DartsGame {
   /// Zones peintes (Paint).
   List<PaintedZone> get painted => rules.painted(this);
 
+  /// Pause avant l'ouverture des résultats (ms).
+  int get endPauseMs => rules.endPauseMs;
+
   void _finish(PracticeEnd e) {
     _end = e;
     final r = List.generate(players.length, (i) => i)
@@ -897,6 +904,7 @@ abstract class PracticeRules {
         PracticeKind.pool => _Pool(s),
         PracticeKind.zombies => _Zombies(s),
         PracticeKind.wallBreaker => _Wall(s),
+        PracticeKind.pokerDarts => _Poker(s),
         PracticeKind.timeAttack => _TimeAttack(s),
       };
 
@@ -922,6 +930,9 @@ abstract class PracticeRules {
 
   /// Le premier qui finit gagne tout de suite.
   bool get goalEndsGame => false;
+
+  /// Pause avant les résultats en fin de partie (Poker Darts : abattage).
+  int get endPauseMs => 0;
 
   /// Fin de partie propre au jeu (dernier survivant…).
   bool over(PracticeGame g) => false;

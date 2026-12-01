@@ -1522,3 +1522,379 @@ class _Wall extends PracticeRules {
     });
   }
 }
+
+// ─── Poker Darts ───
+
+/// Couleur d'une carte selon l'anneau : simple intérieur ♣, triple ♦,
+/// simple extérieur ♥, double ♠.
+const kPokerSuits = ['♣', '♦', '♥', '♠'];
+const kPokerRings = [
+  Ring.singleInner,
+  Ring.triple,
+  Ring.singleOuter,
+  Ring.double
+];
+
+/// Carte tirée par une fléchette (codes gardés dans `v['k0'…'k5']`) :
+/// 0 raté, 1-52 carte ((numéro - 1) × 4 + couleur + 1), 100 joker,
+/// 200 + n brûlée (14-20), 300 + carte = déjà tirée.
+class PokerCard {
+  final int code;
+  const PokerCard(this.code);
+  bool get miss => code == 0;
+  bool get joker => code == 100;
+  bool get burnt => code > 200 && code < 300;
+  bool get dup => code >= 300;
+  bool get real => code >= 1 && code <= 52;
+
+  /// 1 (As) à 13 (Roi), pour les cartes réelles et déjà tirées.
+  int get number => ((code % 300) - 1) ~/ 4 + 1;
+  int get suit => ((code % 300) - 1) % 4;
+
+  /// Hauteur au poker : l'As vaut 14.
+  int get rank => number == 1 ? 14 : number;
+  String get label => switch (number) {
+        1 => 'A',
+        11 => 'V',
+        12 => 'D',
+        13 => 'R',
+        _ => '$number'
+      };
+  String get suitSymbol => kPokerSuits[suit];
+  bool get red => suit == 1 || suit == 2;
+
+  static int codeOf(int number, int suit) => (number - 1) * 4 + suit + 1;
+}
+
+/// Main au poker : clé de comparaison (type puis hauteurs), cartes qui la
+/// font (indices dans la main), nom complet.
+class PokerHand {
+  final List<int> key;
+  final List<int> used;
+  const PokerHand(this.key, this.used);
+  int get cat => key.first;
+  static const empty = PokerHand([0], []);
+
+  static const names = [
+    'RIEN',
+    'PAIRE',
+    'DOUBLE PAIRE',
+    'BRELAN',
+    'QUINTE',
+    'COULEUR',
+    'FULL',
+    'CARRÉ',
+    'QUINTE FLUSH',
+    'CINQ PAREILLES',
+    'QUINTE FLUSH ROYALE',
+  ];
+
+  /// Jetons gagnés par type de main.
+  static const points = [0, 10, 20, 30, 40, 50, 60, 80, 100, 120, 150];
+
+  String get name {
+    final a = key.length > 1 ? key[1] : 0, b = key.length > 2 ? key[2] : 0;
+    String one(int r) => switch (r) {
+          14 => 'AS',
+          13 => 'ROI',
+          12 => 'DAME',
+          11 => 'VALET',
+          _ => '$r'
+        };
+    String many(int r) => r == 14
+        ? 'AS'
+        : r >= 11
+            ? '${one(r)}S'
+            : '$r';
+    String de(int r) => r == 14 ? "D'AS" : 'DE ${many(r)}';
+    if (a < 2) return names[cat];
+    return switch (cat) {
+      1 => 'PAIRE ${de(a)}',
+      2 => 'DOUBLE PAIRE ${many(a)} ET ${many(b)}',
+      3 => 'BRELAN ${de(a)}',
+      4 => a == 14 ? "QUINTE À L'AS" : 'QUINTE AU ${one(a)}',
+      5 => a == 14 ? "COULEUR À L'AS" : 'COULEUR AU ${one(a)}',
+      6 => 'FULL AUX ${many(a)} PAR LES ${many(b)}',
+      7 => 'CARRÉ ${de(a)}',
+      8 => 'QUINTE FLUSH AU ${one(a)}',
+      9 => 'CINQ ${many(a)}',
+      _ => names[cat],
+    };
+  }
+
+  /// > 0 si a bat b.
+  static int compare(List<int> a, List<int> b) {
+    for (var i = 0; i < max(a.length, b.length); i++) {
+      final d = (i < a.length ? a[i] : -99) - (i < b.length ? b[i] : -99);
+      if (d != 0) return d;
+    }
+    return 0;
+  }
+}
+
+/// Clé d'une main de 5 cartes (rang, couleur) ; rangs < 2 = cartes vides.
+List<int> _poker5(List<(int, int)> cs) {
+  final rs = [for (final c in cs) c.$1]..sort((a, b) => b - a);
+  final cnt = <int, int>{};
+  for (final r in rs) {
+    cnt[r] = (cnt[r] ?? 0) + 1;
+  }
+  final byGroup = cnt.keys.toList()
+    ..sort((a, b) => cnt[b] != cnt[a] ? cnt[b]! - cnt[a]! : b - a);
+  final groups = [for (final r in byGroup) cnt[r]!];
+  final flush = cs.every((c) => c.$2 == cs.first.$2 && c.$1 >= 2);
+  final uniq = rs.toSet().toList();
+  var straight = false, high = 0;
+  if (uniq.length == 5 && uniq.last >= 2) {
+    if (uniq.first - uniq.last == 4) {
+      straight = true;
+      high = uniq.first;
+    }
+    if (uniq.join(',') == '14,5,4,3,2') {
+      straight = true;
+      high = 5;
+    }
+  }
+  List<int> k(int cat) => [cat, for (final r in byGroup) r < 2 ? -1 : r];
+  if (groups.first == 5 && byGroup.first >= 2) return k(9);
+  if (straight && flush) return [high == 14 ? 10 : 8, high];
+  if (groups.first == 4 && byGroup.first >= 2) return k(7);
+  if (groups.first == 3 && groups.length > 1 && groups[1] == 2) return k(6);
+  if (flush) return [5, ...rs];
+  if (straight) return [4, high];
+  if (groups.first == 3 && byGroup.first >= 2) return k(3);
+  if (groups.first == 2 &&
+      groups.length > 1 &&
+      groups[1] == 2 &&
+      byGroup[1] >= 2) {
+    return k(2);
+  }
+  if (groups.first == 2 && byGroup.first >= 2) return k(1);
+  return [0, for (final r in rs) r < 2 ? -1 : r];
+}
+
+/// Meilleure main de 5 cartes parmi celles tirées (jokers essayés partout).
+PokerHand pokerHand(List<int> codes) {
+  final real = <int>[
+    for (var i = 0; i < codes.length; i++)
+      if (PokerCard(codes[i]).real || PokerCard(codes[i]).joker) i
+  ];
+  if (real.isEmpty) return PokerHand.empty;
+  PokerHand? best;
+  final k = min(5, real.length);
+  void combos(int start, List<int> acc) {
+    if (acc.length == k) {
+      final fixed = [
+        for (final i in acc)
+          if (!PokerCard(codes[i]).joker)
+            (PokerCard(codes[i]).rank, PokerCard(codes[i]).suit)
+      ];
+      final jokers = acc.length - fixed.length;
+      List<int> keyOf(List<(int, int)> hand) {
+        final h = [...hand];
+        var pad = 0;
+        while (h.length < 5) {
+          h.add((-10 - pad, 10 + pad));
+          pad++;
+        }
+        return _poker5(h);
+      }
+
+      void consider(List<int> key, List<(int, int)> hand) {
+        if (best != null && PokerHand.compare(key, best!.key) <= 0) return;
+        var used = acc;
+        if (const [0, 1, 2, 3, 7].contains(key.first)) {
+          final cnt = <int, int>{};
+          for (final c in hand) {
+            cnt[c.$1] = (cnt[c.$1] ?? 0) + 1;
+          }
+          used = key.first == 0
+              ? const []
+              : [
+                  for (final i in acc)
+                    if (PokerCard(codes[i]).joker ||
+                        (cnt[PokerCard(codes[i]).rank] ?? 0) >= 2)
+                      i
+                ];
+        }
+        best = PokerHand(key, used);
+      }
+
+      if (jokers == 0) {
+        consider(keyOf(fixed), fixed);
+      } else if (jokers >= 4) {
+        // 4 jokers et plus : quinte flush royale si une carte ≥ 10 (ou
+        // aucune carte), sinon cinq pareilles
+        final r = fixed.isEmpty ? 14 : fixed.first.$1;
+        consider(r >= 10 ? const [10, 14] : [9, r], fixed);
+      } else {
+        // candidats : tout le paquet (1-2 jokers), têtes + rangs présents
+        // dans les couleurs présentes (3 jokers)
+        final suits = jokers < 3
+            ? const [0, 1, 2, 3]
+            : {for (final c in fixed) c.$2, 3}.toList();
+        final ranks = jokers < 3
+            ? [for (var r = 2; r <= 14; r++) r]
+            : {10, 11, 12, 13, 14, for (final c in fixed) c.$1}.toList();
+        final deck = [
+          for (final s in suits)
+            for (final r in ranks) (r, s)
+        ];
+        void sub(List<(int, int)> hand, int left) {
+          if (left == 0) {
+            consider(keyOf(hand), hand);
+            return;
+          }
+          for (final c in deck) {
+            sub([...hand, c], left - 1);
+          }
+        }
+
+        sub(fixed, jokers);
+      }
+      return;
+    }
+    for (var i = start; i < real.length; i++) {
+      combos(i + 1, [...acc, real[i]]);
+    }
+  }
+
+  combos(0, const []);
+  return best ?? PokerHand.empty;
+}
+
+/// Cartes du joueur pour la donne en cours.
+List<int> pokerCards(PracticeGame g, int p) {
+  final v = g.stateOf(p).v;
+  return [for (var i = 0; i < (v['nk'] ?? 0); i++) v['k$i'] ?? 0];
+}
+
+/// Donne en cours (1…) et tour dans la donne (1 ou 2).
+(int, int) pokerDeal(PracticeGame g) =>
+    ((g.round + 1) ~/ 2, g.round.isOdd ? 1 : 2);
+
+/// Poker Darts : chaque fléchette tire une carte (numéro = valeur, anneau =
+/// couleur, bull = joker, 14-20 brûlées) ; 2 tours par donne, meilleure
+/// main de 5 cartes ; à l'abattage chacun gagne les jetons de sa main, la
+/// meilleure main de la table +50.
+class _Poker extends PracticeRules {
+  _Poker(super.s);
+
+  static const bestBonus = 50;
+  int get deals => s.roundsOrDefault;
+
+  @override
+  int? roundLimit(PracticeGame g) => deals * 2;
+  @override
+  String rulesLabel(PracticeGame g) => plural(deals, 'donne');
+  @override
+  int get endPauseMs => 6000;
+
+  @override
+  void onTurnStart(PracticeGame g, int p) {
+    // nouvelle donne : main vide
+    if (g.round.isOdd) g.stateOf(p).v['nk'] = 0;
+  }
+
+  @override
+  String target(PracticeGame g, int p) {
+    final (d, t) = pokerDeal(g);
+    return 'DONNE $d · TOUR $t';
+  }
+
+  @override
+  List<DartHit> zones(PracticeGame g, int p) {
+    final taken = {
+      for (final c in pokerCards(g, p))
+        if (PokerCard(c).real) c
+    };
+    return [
+      for (var n = 1; n <= 13; n++)
+        for (var s = 0; s < 4; s++)
+          if (!taken.contains(PokerCard.codeOf(n, s)))
+            DartHit(
+                n,
+                kPokerRings[s] == Ring.double
+                    ? 2
+                    : kPokerRings[s] == Ring.triple
+                        ? 3
+                        : 1,
+                kPokerRings[s]),
+      const DartHit(25, 2, Ring.innerBull),
+      const DartHit(25, 1, Ring.outerBull),
+    ];
+  }
+
+  @override
+  String info(PracticeGame g, int p) {
+    final h = pokerHand(pokerCards(g, p));
+    return h.cat == 0 ? 'RIEN POUR L\'INSTANT' : h.name;
+  }
+
+  @override
+  void onDart(PracticeGame g, int p, PracticeTurn t, PracticeDart d) {
+    final st = g.stateOf(p);
+    final h = d.hit;
+    final cards = pokerCards(g, p);
+    int code;
+    if (h == null) {
+      code = 0;
+    } else if (h.isBull) {
+      code = 100;
+    } else if (h.number > 13) {
+      code = 200 + h.number;
+    } else {
+      final c = PokerCard.codeOf(h.number, kPokerRings.indexOf(h.ring));
+      code = cards.contains(c) ? 300 + c : c;
+    }
+    final i = cards.length;
+    if (i >= 6) return;
+    st.v['k$i'] = code;
+    st.v['nk'] = i + 1;
+    d.ok = code == 100 || (code >= 1 && code <= 52);
+    if (code == 100) t.note = 'JOKER !';
+    _event(g, 'card', {'p': p, 'i': i, 'code': code});
+  }
+
+  @override
+  void onTurnEnd(PracticeGame g, int p, PracticeTurn t) {
+    // abattage après le 2e tour du dernier joueur
+    if (g.round.isOdd || p != g.players.length - 1) return;
+    final hands = [
+      for (var i = 0; i < g.players.length; i++) pokerHand(pokerCards(g, i))
+    ];
+    List<int>? top;
+    for (final h in hands) {
+      if (h.cat > 0 && (top == null || PokerHand.compare(h.key, top) > 0)) {
+        top = h.key;
+      }
+    }
+    final gains = <int>[], wins = <bool>[];
+    for (var i = 0; i < hands.length; i++) {
+      final win = top != null && PokerHand.compare(hands[i].key, top) == 0;
+      final gain = PokerHand.points[hands[i].cat] + (win ? bestBonus : 0);
+      g.stateOf(i).score += gain;
+      if (hands[i].cat > (g.stateOf(i).v['best'] ?? 0)) {
+        g.stateOf(i).v['best'] = hands[i].cat;
+      }
+      if (win) g.stateOf(i).hits++;
+      gains.add(gain);
+      wins.add(win);
+    }
+    final w = [
+      for (var i = 0; i < wins.length; i++)
+        if (wins[i]) _upper(g, i)
+    ];
+    t.note = w.isEmpty
+        ? 'PERSONNE NE TOUCHE LE POT'
+        : w.length > 1
+            ? '${w.join(' ET ')} SE PARTAGENT LE POT'
+            : '${w.first} REMPORTE LE POT';
+    _event(g, 'show', {
+      'deal': pokerDeal(g).$1,
+      'hands': [for (var i = 0; i < g.players.length; i++) pokerCards(g, i)],
+      'gains': gains,
+      'wins': wins,
+    });
+  }
+}

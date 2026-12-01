@@ -332,7 +332,8 @@ class _GamePageState extends State<GamePage> {
   void _autoResults() {
     if (!game.finished || _resultsSoon || _closed) return;
     _resultsSoon = true;
-    Timer(const Duration(milliseconds: 900), () {
+    final pause = game is PracticeGame ? (game as PracticeGame).endPauseMs : 0;
+    Timer(Duration(milliseconds: 900 + pause), () {
       _resultsSoon = false;
       if (!mounted || !game.finished || _closed) return;
       if (ModalRoute.of(context)?.isCurrent != true) return;

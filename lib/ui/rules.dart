@@ -990,6 +990,32 @@ String practiceRules(PracticeSettings s) {
         '- Après 30 manches : le plus de billes empochées, puis le moins de '
             'fléchettes.',
       ],
+    PracticeKind.pokerDarts => [
+        '# BUT',
+        'Gagner le plus de jetons en ${plural(s.roundsOrDefault, 'donne')}.',
+        '# TIRER UNE CARTE',
+        '- Chaque fléchette tire une carte. Le numéro donne la valeur : 1 = As, '
+            '2 à 10, 11 = Valet, 12 = Dame, 13 = Roi.',
+        '- L\'anneau donne la couleur : simple intérieur ♣, triple ♦, simple '
+            'extérieur ♥, double ♠.',
+        '- Bull (25 ou 50) : JOKER, il remplace la carte qui t\'arrange.',
+        '- 14 à 20 : carte BRÛLÉE. Une carte déjà dans ta main : rien non plus '
+            '(sa case est éteinte sur la cible).',
+        '# UNE DONNE',
+        '- Chacun joue 2 tours de 3 fléchettes : 6 cartes, on garde la '
+            'meilleure main de 5.',
+        '- Abattage après le 2e tour du dernier joueur, puis le croupier mélange '
+            'et redistribue.',
+        '# LES JETONS',
+        '- Paire 10, double paire 20, brelan 30, quinte 40, couleur 50, full 60, '
+            'carré 80, quinte flush 100, cinq pareilles (joker) 120, quinte '
+            'flush royale 150.',
+        '- La meilleure main de la table : +50. À type de main égal, la plus '
+            'haute paire (brelan, quinte…) gagne, puis la carte la plus haute ; '
+            'mains identiques : chacun prend le +50.',
+        '# FIN',
+        '- Après la dernière donne, le plus de jetons gagne.',
+      ],
     PracticeKind.wallBreaker => [
         '# BUT',
         'Casser le plus de mur en ${plural(s.roundsOrDefault, 'manche')}.',
