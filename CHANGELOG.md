@@ -7,6 +7,11 @@
 - **Écran de victoire** à la fin de chaque partie (téléphone et TV) : grand podium illustré dans l'arène, les 3 premiers montent sur leur marche avec photo, nom et score, pluie de confettis aux couleurs des joueurs, foule qui applaudit. Un toucher (ou 9 s) laisse place aux statistiques habituelles.
 - **Coffre-fort** : vraie porte blindée illustrée (rivets, charnières, verrous), le cadran se loge dans son hublot.
 - **Boules** : boules illustrées à la couleur de chaque joueur et vrai cochonnet.
+- **Poker Darts, retours de la 1re partie** : l'as, le valet, la dame et le roi sont posés sur le 1, le 11, le 12 et le 13 de la cible ; l'abattage reste affiché jusqu'à la 1re fléchette de la donne suivante (4,5 s au moins), le joueur virtuel attend 9 s avant de relancer ; cartes de l'abattage qui ne passent plus sous « MEILLEURE MAIN ».
+- **TV plus fluide dans les jeux Party** : table et croupier du Poker, fonds de Fight Club, Tir à la corde et Zombies préparés une fois en image ; symboles de la cible du Poker dessinés une fois par carte tirée ; fonds illustrés des autres scènes sur une couche à part (plus redessinés pendant les animations) ; la scène du Poker ne se redessine plus au repos.
+- **Plus de jeu visible avant l'intro** : l'écran de jeu s'ouvre sous le fond de l'intro « Game On » (téléphone et TV).
+- **Appli quittée sur le téléphone** : la TV revient à l'écran d'attente au lieu de garder la partie ; la partie revient au retour dans l'appli.
+- README : captures du Poker Darts, du Casse-mur et de l'écran de victoire.
 
 ## v0.6.39
 

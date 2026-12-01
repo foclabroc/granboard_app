@@ -14,6 +14,7 @@ import '../game/cricket.dart';
 import '../game/darts_game.dart';
 import '../game/match.dart';
 import '../game/practice.dart';
+import 'arcade/common.dart' show arcadeEvent;
 import '../game/x01.dart';
 import '../granboard.dart';
 import '../online/live.dart';
@@ -123,9 +124,15 @@ class _GamePageState extends State<GamePage> {
     // Intro « retransmission TV » d'une partie pas commencée (pas en
     // reprise) : l'annonce du 1er joueur et le joueur virtuel attendent
     final intro = GameIntro.wants(game);
+    _introCover = intro;
     _fx.start(game, delay: intro ? GameIntro.delay : Duration.zero);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (intro && mounted) GameIntro.show(context, game);
+      if (intro && mounted) {
+        GameIntro.show(context, game);
+        Future.delayed(GameIntro.coverFor, () {
+          if (mounted) setState(() => _introCover = false);
+        });
+      }
       _pushTv();
       if (intro) {
         _botTimer = Timer(GameIntro.delay, _scheduleBot);
@@ -226,7 +233,10 @@ class _GamePageState extends State<GamePage> {
         : g is MatchGame && g.betweenLegs
             ? 1800
             : g.turnHits.isEmpty
-                ? 1500
+                // abattage du Poker : on laisse le temps de le lire
+                ? (g is PracticeGame && arcadeEvent(g)?['type'] == 'show'
+                    ? 9000
+                    : 1500)
                 : 1100;
     _botTimer = Timer(Duration(milliseconds: wait), _botPlay);
   }
@@ -674,9 +684,19 @@ class _GamePageState extends State<GamePage> {
     return r ?? false;
   }
 
+  /// Fond de l'intro par-dessus le jeu jusqu'à ce qu'elle soit là.
+  bool _introCover = false;
+
   @override
-  Widget build(BuildContext context) => GameThemeScope(
-      skin: GameSkins.ofGame(game), child: _themedBuild(context));
+  Widget build(BuildContext context) {
+    final body = GameThemeScope(
+        skin: GameSkins.ofGame(game), child: _themedBuild(context));
+    // toujours une pile : le jeu garde son état quand le cache part
+    return Stack(children: [
+      Positioned.fill(child: body),
+      if (_introCover) Positioned.fill(child: GameIntro.cover(game)),
+    ]);
+  }
 
   Widget _themedBuild(BuildContext context) {
     final limit = game.roundLimit;

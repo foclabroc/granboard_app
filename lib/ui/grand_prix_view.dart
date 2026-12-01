@@ -45,7 +45,8 @@ class GrandPrixLayout extends StatelessWidget {
               flex: 13,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(6, 6, 2, 6),
-                child: scene ?? RaceTrack(game: game, colorOf: colorOf),
+                child: RepaintBoundary(
+                    child: scene ?? RaceTrack(game: game, colorOf: colorOf)),
               ),
             ),
             Expanded(

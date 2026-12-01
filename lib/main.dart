@@ -116,9 +116,12 @@ class GranBoardAppState extends State<GranBoardApp> {
         AwardPlayer.stop();
         // Réglages changés : gardés sur le compte du profil principal
         if (!tv) SettingsSync.instance.save();
+        // la TV revient à l'attente tant que l'appli n'est pas rouverte
+        if (!tv) TvLink.instance.setPaused(true);
         if (widget.androidTv) SystemNavigator.pop();
       } else if (state == AppLifecycleState.resumed) {
         AudioService.instance.background = false;
+        if (!tv) TvLink.instance.setPaused(false);
       }
     },
   );

@@ -508,8 +508,14 @@ class _TvGameState extends State<_TvGame> {
             remoteOn: widget.state['intro'] is bool
                 ? widget.state['intro'] as bool
                 : true);
+        _introCover = intro;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (intro && mounted) GameIntro.show(context, _game!);
+          if (intro && mounted) {
+            GameIntro.show(context, _game!);
+            Future.delayed(GameIntro.coverFor, () {
+              if (mounted) setState(() => _introCover = false);
+            });
+          }
           _fx.start(_game!,
               delay: intro ? GameIntro.delay : Duration.zero);
         });
@@ -558,9 +564,19 @@ class _TvGameState extends State<_TvGame> {
     return _view!;
   }
 
+  /// Fond de l'intro par-dessus le jeu jusqu'à ce qu'elle soit là.
+  bool _introCover = false;
+
   @override
-  Widget build(BuildContext context) =>
-      GameThemeScope(skin: GameSkins.ofGame(_game!), child: _themedBuild(context));
+  Widget build(BuildContext context) {
+    final body = GameThemeScope(
+        skin: GameSkins.ofGame(_game!), child: _themedBuild(context));
+    // toujours une pile : le jeu garde son état quand le cache part
+    return Stack(children: [
+      Positioned.fill(child: body),
+      if (_introCover) Positioned.fill(child: GameIntro.cover(_game!)),
+    ]);
+  }
 
   Widget _themedBuild(BuildContext context) {
     final g = _game!;

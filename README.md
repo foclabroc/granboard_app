@@ -169,6 +169,16 @@ Les 11 jeux « arcade » (v0.6.27) ont chacun leur propre écran animé à la pl
 | **Casse-mur** | Un mur neuf et 3 boulets par tour : là où tu vises sur la cible, tu touches le mur. Plus l'anneau est fort, plus le trou est gros ; fer et TNT dès la manche 2. |
 | **Zombies** | Coopératif : abats chaque zombie en touchant sa cible exacte (T17, D8…) avant qu'il morde la base. |
 
+**Poker Darts** : chaque fléchette tire une carte (numéro = valeur, de l'as au roi ; anneau = couleur : simple intérieur ♣, triple ♦, simple extérieur ♥, double ♠ ; 25 et bull = joker). Le 14 au 20 brûle la carte. Sur la cible, chaque case encore jouable porte son symbole, les cartes déjà tirées s'éteignent et l'as, le valet, la dame et le roi sont posés sur le 1, le 11, le 12 et le 13. Après 2 tours, abattage : jetons selon la main (paire 10 … quinte flush royale 150) et +50 à la meilleure main (départagée à la hauteur, puis aux cartes restantes). L'abattage reste affiché jusqu'à la fléchette suivante.
+
+| Une donne en cours | L'abattage |
+|---|---|
+| ![Poker Darts](docs/screenshots/poker.jpg) | ![Abattage](docs/screenshots/poker_abattage.jpg) |
+
+**Casse-mur** : un mur neuf de 63 briques et 3 boulets par tour ; l'endroit visé sur la cible est l'endroit touché sur le mur. Simple = 2 briques, double = une croix, triple ou 25 = un carré, bull = un gros losange. Brique 10, fer 30 (il faut 2 coups ou un coup fort), TNT 20 qui fait sauter ses voisines en chaîne ; +100 et tour fini quand le mur tombe.
+
+![Casse-mur](docs/screenshots/casse_mur.jpg)
+
 ### Joueurs virtuels et invités
 
 - **Invité** : joue sans compte et sans stats.
@@ -195,7 +205,9 @@ Chaque famille de jeux a son propre **thème** (arène pour le 01, ardoise pour 
 - **Vidéos** pour les coups (Triple 20, Bull, Double Bull) et les récompenses (Low Ton, High Ton, Ton 80, Hat Trick, 3 in the Black, 3 in a Bed, White Horse), en plusieurs styles tirés au hasard (vidéos d'origine + 3 styles en motion design avec bruitages : Impact, Synth, Or).
 - **Annuler** revient en arrière, **Raté** compte une fléchette hors cible.
 - **AUTO** : passe au joueur suivant tout seul 5 s après la 3e fléchette.
-- **Résultats** ouverts tout seuls en fin de partie : podium, moyennes, MPR, meilleures manches, puis **REJOUER** ou **MENU PRINCIPAL**.
+- **Écran de victoire** : podium illustré (3e, 2e puis 1er), nom du gagnant, confettis et foule, puis les **résultats** (moyennes, MPR, meilleures manches, **REJOUER** ou **MENU PRINCIPAL**). Aussi sur la TV.
+
+![Victoire](docs/screenshots/victoire.jpg)
 - **Reprise** : une partie coupée (appli fermée, téléphone éteint) est proposée au lancement suivant.
 - **Hors ligne** : les stats des parties jouées sans internet sont gardées et envoyées dès que le serveur revient (pastille nuage sur l'accueil).
 - Une partie jouée à la maison avec un compte peut être **regardée en direct** par les autres joueurs (voir [Jeu en ligne](#jeu-en-ligne)).
@@ -244,6 +256,7 @@ Chaque famille de jeux a son propre **thème** (arène pour le 01, ardoise pour 
 Installe le même APK sur l'Android TV, ou passe une tablette en « mode écran » : elle affiche un code. Sur le téléphone : bouton **TV** › entre le code.
 
 - L'écran montre la partie en grand, les bandeaux, les vidéos, le joueur suivant (« ENSUITE ») et les fins conseillées.
+- Quand l'appli est quittée ou mise en arrière-plan sur le téléphone, l'écran revient à l'attente ; la partie revient au retour dans l'appli.
 - **Écran d'attente** : cible qui flotte, classements du serveur et dernières parties des joueurs du téléphone.
 - **Plusieurs écrans** à la fois (TV + tablette…), reliés par le serveur et par le **Wi-Fi local**, même sans internet.
 - **Le son sort sur** le téléphone, un ou plusieurs écrans.

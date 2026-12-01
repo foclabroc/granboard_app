@@ -349,25 +349,29 @@ class _ArenaPainter extends CustomPainter {
       required this.attacker,
       required this.healed});
 
+  static final _bgLayer = BakedLayer();
+
   @override
   void paint(Canvas c, Size z) {
     final bg = FightArt.bg!;
     final m = _Map(z);
-    c.drawImageRect(
-        bg,
-        const Rect.fromLTWH(0, 0, _Map.w, _Map.h),
-        Rect.fromLTWH(m.dx, m.dy, _Map.w * m.s, _Map.h * m.s),
-        Paint()..filterQuality = FilterQuality.medium);
-    // voile sombre en haut (étiquettes lisibles)
-    c.drawRect(
-        Offset.zero & z,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xAA000000), Color(0x00000000)],
-            stops: [0, .4],
-          ).createShader(Offset.zero & z));
+    _bgLayer.draw(c, z, bg, (c, z) {
+      c.drawImageRect(
+          bg,
+          const Rect.fromLTWH(0, 0, _Map.w, _Map.h),
+          Rect.fromLTWH(m.dx, m.dy, _Map.w * m.s, _Map.h * m.s),
+          Paint()..filterQuality = FilterQuality.medium);
+      // voile sombre en haut (étiquettes lisibles)
+      c.drawRect(
+          Offset.zero & z,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xAA000000), Color(0x00000000)],
+              stops: [0, .4],
+            ).createShader(Offset.zero & z));
+    });
     // du fond vers l'avant
     final order = [for (var i = 0; i < n; i++) i]
       ..sort((a, b) => _Slot.of(a, n).y.compareTo(_Slot.of(b, n).y));

@@ -70,6 +70,41 @@ void main() {
     tv.dispose();
   });
 
+  test('Appli quittée sur le téléphone : la TV revient à l\'attente, '
+      'puis la partie revient au retour', () async {
+    final tv = TvClient(realtime: false);
+    await tv.start();
+    await TvLink.instance.link(tv.code!);
+    final g = X01Game(const X01Settings(), const [
+      X01Player(id: '1', name: 'Foc'),
+      X01Player(id: 'guest-1', name: 'Invité 1'),
+    ]);
+    TvLink.instance.pushGame(g);
+    await settle();
+    await tv.fetch();
+    expect(tv.state?['screen'], 'game');
+
+    TvLink.instance.setPaused(true);
+    await settle();
+    await tv.fetch();
+    expect(tv.state?['screen'], 'lobby');
+    // le joueur virtuel joue pendant l'absence : rien n'est envoyé
+    g.throwDart(const DartHit(20, 3, Ring.triple));
+    TvLink.instance.pushGame(g);
+    await settle();
+    await tv.fetch();
+    expect(tv.state?['screen'], 'lobby');
+
+    TvLink.instance.setPaused(false);
+    await settle();
+    await tv.fetch();
+    expect(tv.state?['screen'], 'game');
+    final copy =
+        X01Game.fromJson(Map<String, dynamic>.from(tv.state!['game'] as Map));
+    expect(copy.stateOf(0).remaining, 441);
+    tv.dispose();
+  });
+
   test('TV + tablette : les deux reçoivent, un seul joue le son', () async {
     final tv = TvClient(realtime: false);
     final tab =

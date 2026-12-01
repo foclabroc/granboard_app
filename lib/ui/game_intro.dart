@@ -80,6 +80,16 @@ class GameIntro {
 
   static final _rnd = Random();
 
+  /// Fond de l'intro posé dans l'écran de jeu lui-même avant qu'elle
+  /// n'arrive (le jeu ne se montre plus une fraction de seconde avant).
+  static Widget cover(DartsGame game) => IgnorePointer(
+      child: CustomPaint(
+          painter: _StaticBgPainter(IntroData.of(game).col),
+          size: Size.infinite));
+
+  /// Le cache peut partir : le fond de l'intro est opaque au-dessus.
+  static const coverFor = Duration(milliseconds: 450);
+
   /// « Energy Stomps Logo » (alexzavesa, 3,3 → 7,4 s) et « Intro Podcast »
   /// (dariocoiro, dès 0,3 s) : le temps fort tombe sur GAME ON (2,7 s).
   static const kIntroSounds = ['sounds/intro.ogg', 'sounds/intro2.ogg'];

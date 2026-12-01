@@ -382,6 +382,8 @@ class _ScenePainter extends CustomPainter {
   final _ZombiesSceneState st;
   _ScenePainter(this.st, Listenable repaint) : super(repaint: repaint);
 
+  static final _bgLayer = BakedLayer();
+
   static final _white = Paint()
     ..colorFilter = const ColorFilter.mode(Colors.white, BlendMode.srcIn);
 
@@ -399,11 +401,15 @@ class _ScenePainter extends CustomPainter {
     final bgX = (w - _bgW * bgS) / 2, bgY = (h - _bgH * bgS) / 2;
     final bg = ZombieArt.bg;
     if (bg != null) {
-      c.drawImageRect(
+      _bgLayer.draw(
+          c,
+          s,
           bg,
-          const Rect.fromLTWH(0, 0, _bgW, _bgH),
-          Rect.fromLTWH(bgX, bgY, _bgW * bgS, _bgH * bgS),
-          Paint()..filterQuality = FilterQuality.medium);
+          (c, s) => c.drawImageRect(
+              bg,
+              const Rect.fromLTWH(0, 0, _bgW, _bgH),
+              Rect.fromLTWH(bgX, bgY, _bgW * bgS, _bgH * bgS),
+              Paint()..filterQuality = FilterQuality.medium));
     } else {
       c.drawRect(
           Offset.zero & s,

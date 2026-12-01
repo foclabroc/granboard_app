@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -122,6 +123,37 @@ void arcadeSounds(PracticeGame g, Map<String, dynamic> e) {
 /// Fond illustré d'une scène (`assets/arcade/<name>.jpg`, image Gemini),
 /// recouvert d'un voile sombre pour garder le jeu lisible. Posé en premier
 /// dans la pile de la scène ; la scène dessine par-dessus (fond transparent).
+/// Décor fixe cuit une fois en image (fond « cover » + voile) : pendant
+/// une animation, une seule image posée telle quelle au lieu de redessiner
+/// la grande image mise à l'échelle à chaque image (TV).
+class BakedLayer {
+  ui.Image? _img;
+  Object? _key;
+
+  void draw(Canvas c, Size s, Object key, void Function(Canvas, Size) paint) {
+    final dpr = WidgetsBinding
+            .instance.platformDispatcher.implicitView?.devicePixelRatio ??
+        1.0;
+    final k = (s, dpr, key);
+    if (_img == null || k != _key) {
+      if (s.isEmpty) return;
+      final rec = ui.PictureRecorder();
+      paint(Canvas(rec)..scale(dpr), s);
+      final pic = rec.endRecording();
+      _img?.dispose();
+      _img = pic.toImageSync((s.width * dpr).ceil(), (s.height * dpr).ceil());
+      pic.dispose();
+      _key = k;
+    }
+    final img = _img!;
+    c.drawImageRect(
+        img,
+        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        Offset.zero & s,
+        Paint()..filterQuality = FilterQuality.low);
+  }
+}
+
 class ArcadeBackdrop extends StatelessWidget {
   final String name;
   final double veil;
@@ -129,7 +161,9 @@ class ArcadeBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
-        child: Stack(fit: StackFit.expand, children: [
+        // couche à part : les animations par-dessus ne la redessinent pas
+        child: RepaintBoundary(
+            child: Stack(fit: StackFit.expand, children: [
           const ColoredBox(color: Color(0xFF07080D)),
           Image.asset('assets/arcade/$name.jpg',
               fit: BoxFit.cover,
@@ -137,7 +171,7 @@ class ArcadeBackdrop extends StatelessWidget {
               filterQuality: FilterQuality.medium,
               errorBuilder: (_, __, ___) => const SizedBox()),
           ColoredBox(color: Colors.black.withValues(alpha: veil)),
-        ]),
+        ])),
       );
 }
 

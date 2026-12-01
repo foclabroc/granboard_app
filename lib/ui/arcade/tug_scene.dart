@@ -350,33 +350,37 @@ class _FairPainter extends _TugPainter {
       required super.t,
       required super.current});
 
+  static final _bgLayer = BakedLayer();
+
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
     final bg = TugArt.bg!;
-    final bw = bg.width.toDouble(), bh = bg.height.toDouble();
-    // fond « cover », sol (y 600 de l'image) calé vers 86 % de la hauteur
-    final k = max(w / bw, h / bh);
-    final dx = (w - bw * k) / 2;
-    final dy = (h * .86 - 600 * k).clamp(h - bh * k, 0.0);
-    c.drawImageRect(
-        bg,
-        Rect.fromLTWH(0, 0, bw, bh),
-        Rect.fromLTWH(dx, dy, bw * k, bh * k),
-        Paint()..filterQuality = FilterQuality.medium);
-    c.drawRect(
-        Offset.zero & s,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.black.withValues(alpha: .55),
-              Colors.black.withValues(alpha: .1),
-              Colors.black.withValues(alpha: .35),
-            ],
-            stops: const [0, .45, 1],
-          ).createShader(Offset.zero & s));
+    _bgLayer.draw(c, s, bg, (c, s) {
+      final bw = bg.width.toDouble(), bh = bg.height.toDouble();
+      // fond « cover », sol (y 600 de l'image) calé vers 86 % de la hauteur
+      final k = max(w / bw, h / bh);
+      final dx = (w - bw * k) / 2;
+      final dy = (h * .86 - 600 * k).clamp(h - bh * k, 0.0);
+      c.drawImageRect(
+          bg,
+          Rect.fromLTWH(0, 0, bw, bh),
+          Rect.fromLTWH(dx, dy, bw * k, bh * k),
+          Paint()..filterQuality = FilterQuality.medium);
+      c.drawRect(
+          Offset.zero & s,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withValues(alpha: .55),
+                Colors.black.withValues(alpha: .1),
+                Colors.black.withValues(alpha: .35),
+              ],
+              stops: const [0, .45, 1],
+            ).createShader(Offset.zero & s));
+    });
     // halos des camps (le camp qui joue plus fort)
     for (final (x, col, me) in [
       (-1.0, left, current == -1),

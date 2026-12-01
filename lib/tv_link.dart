@@ -393,6 +393,27 @@ class TvLink extends ChangeNotifier {
   /// Renvoie le dernier état (réglage changé).
   void refresh() => _resend();
 
+  bool _paused = false;
+  Map<String, dynamic>? _away;
+
+  /// Appli quittée ou passée en arrière-plan sur le téléphone : les écrans
+  /// reviennent à l'attente (sinon la partie y restait affichée). Ce qui
+  /// serait envoyé entre-temps est gardé, et la partie revient au retour.
+  void setPaused(bool on) {
+    if (on == _paused) return;
+    if (on) {
+      final keep = _last;
+      if (keep != null && keep['screen'] != 'lobby') pushLobby();
+      _away = keep != null && keep['screen'] != 'lobby' ? keep : null;
+      _paused = true;
+    } else {
+      _paused = false;
+      final back = _away;
+      _away = null;
+      if (back != null) _push(back);
+    }
+  }
+
   void _resend() {
     final last = _last;
     if (last != null) _push(last);
@@ -407,6 +428,11 @@ class TvLink extends ChangeNotifier {
 
   void _push(Map<String, dynamic> state) {
     if (!enabled) return;
+    if (_paused) {
+      // pas en écran d'attente pendant l'absence : renvoyé au retour
+      _away = state['screen'] == 'lobby' ? null : state;
+      return;
+    }
     _last = state;
     // heure d'envoi : l'écran garde le plus récent (serveur ou Wi-Fi) et
     // ignore un doublon (même heure) → toujours croissante, même pour 2

@@ -121,52 +121,116 @@ void Function(Canvas, Offset, double) pokerBoardDecor(PracticeGame g) {
       if (PokerCard(code).real) code
   };
   return (c, center, r) {
-    const seg = 2 * pi / 20;
-    const rings = [
-      (.49, .12, .32), // ♣ simple intérieur
-      (.63, .49, .56), // ♦ triple
-      (.86, .63, .745), // ♥ simple extérieur
-      (1.0, .86, .93), // ♠ double
-    ];
-    for (var i = 0; i < 20; i++) {
-      final n = kArcadeBoardOrder[i];
-      final a0 = -pi / 2 - seg / 2 + i * seg, am = a0 + seg / 2;
-      for (var s = 0; s < 4; s++) {
-        final (ro, ri, rm) = rings[s];
-        final off = n > 13 || taken.contains(PokerCard.codeOf(n, s));
-        final o = center + Offset(cos(am), sin(am)) * r * rm;
-        if (off) {
-          final p = Path()
-            ..arcTo(
-                Rect.fromCircle(center: center, radius: r * ro), a0, seg, true)
-            ..arcTo(Rect.fromCircle(center: center, radius: r * ri), a0 + seg,
-                -seg, false)
-            ..close();
-          c.drawPath(p, Paint()..color = Colors.black.withValues(alpha: .78));
-          if (n <= 13) {
-            final k = r * .035;
-            final x = Paint()
-              ..color = Colors.white38
-              ..strokeWidth = r * .012
-              ..strokeCap = StrokeCap.round;
-            c.drawLine(o - Offset(k, k), o + Offset(k, k), x);
-            c.drawLine(o - Offset(k, -k), o + Offset(k, -k), x);
-          }
-          continue;
-        }
-        final h = r * (s == 0 || s == 2 ? .085 : .065);
-        paintSuit(
-            c,
-            s,
-            o,
-            h,
-            s == 1 || s == 2
-                ? const Color(0xFFD4102A)
-                : const Color(0xFF111111),
-            outline: Colors.white.withValues(alpha: .85));
-      }
-    }
+    final img = _decorImage(taken, r);
+    final half = r * _kDecorSpan;
+    c.drawImageRect(
+        img,
+        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        Rect.fromCenter(center: center, width: half * 2, height: half * 2),
+        Paint()..filterQuality = FilterQuality.low);
   };
+}
+
+/// Le décor couvre la cible et l'anneau des numéros (r / 0,85).
+const _kDecorSpan = 1.18;
+ui.Image? _decorImg;
+String? _decorKey;
+
+/// Décor dessiné une fois en image (et redessiné seulement quand une carte
+/// est tirée) : 80 symboles par image, c'était trop lourd pour la TV.
+ui.Image _decorImage(Set<int> taken, double r) {
+  final key = '${r.toStringAsFixed(1)}|${(taken.toList()..sort()).join(',')}';
+  if (_decorImg != null && key == _decorKey) return _decorImg!;
+  const scale = 2.0;
+  final half = r * _kDecorSpan;
+  final rec = ui.PictureRecorder();
+  final c = Canvas(rec)..scale(scale);
+  paintPokerDecor(c, Offset(half, half), r, taken);
+  final pic = rec.endRecording();
+  final side = (half * 2 * scale).ceil();
+  _decorImg?.dispose();
+  _decorImg = pic.toImageSync(side, side);
+  pic.dispose();
+  _decorKey = key;
+  return _decorImg!;
+}
+
+/// Valeur de carte d'un numéro (1 → A, 11 → V, 12 → D, 13 → R).
+String? pokerRankLabel(int n) => switch (n) {
+      1 => 'A',
+      11 => 'V',
+      12 => 'D',
+      13 => 'R',
+      _ => null,
+    };
+
+/// Symboles dans les cases jouables, cases éteintes, et valeur des têtes
+/// et de l'as posée sur leur numéro.
+void paintPokerDecor(Canvas c, Offset center, double r, Set<int> taken) {
+  const seg = 2 * pi / 20;
+  const rings = [
+    (.49, .12, .32), // ♣ simple intérieur
+    (.63, .49, .56), // ♦ triple
+    (.86, .63, .745), // ♥ simple extérieur
+    (1.0, .86, .93), // ♠ double
+  ];
+  for (var i = 0; i < 20; i++) {
+    final n = kArcadeBoardOrder[i];
+    final a0 = -pi / 2 - seg / 2 + i * seg, am = a0 + seg / 2;
+    for (var s = 0; s < 4; s++) {
+      final (ro, ri, rm) = rings[s];
+      final off = n > 13 || taken.contains(PokerCard.codeOf(n, s));
+      final o = center + Offset(cos(am), sin(am)) * r * rm;
+      if (off) {
+        final p = Path()
+          ..arcTo(
+              Rect.fromCircle(center: center, radius: r * ro), a0, seg, true)
+          ..arcTo(Rect.fromCircle(center: center, radius: r * ri), a0 + seg,
+              -seg, false)
+          ..close();
+        c.drawPath(p, Paint()..color = Colors.black.withValues(alpha: .78));
+        if (n <= 13) {
+          final k = r * .035;
+          final x = Paint()
+            ..color = Colors.white38
+            ..strokeWidth = r * .012
+            ..strokeCap = StrokeCap.round;
+          c.drawLine(o - Offset(k, k), o + Offset(k, k), x);
+          c.drawLine(o - Offset(k, -k), o + Offset(k, -k), x);
+        }
+        continue;
+      }
+      final h = r * (s == 0 || s == 2 ? .085 : .065);
+      paintSuit(
+          c,
+          s,
+          o,
+          h,
+          s == 1 || s == 2 ? const Color(0xFFD4102A) : const Color(0xFF111111),
+          outline: Colors.white.withValues(alpha: .85));
+    }
+    // as et têtes : petite carte posée sur le numéro
+    final label = pokerRankLabel(n);
+    if (label != null) {
+      final o = center + Offset(cos(am), sin(am)) * r * 1.088;
+      final card = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: o, width: r * .15, height: r * .175),
+          Radius.circular(r * .022));
+      c.drawRRect(card.shift(Offset(0, r * .008)),
+          Paint()..color = Colors.black.withValues(alpha: .5));
+      c.drawRRect(card, Paint()..color = const Color(0xFFFFF6E0));
+      c.drawRRect(
+          card,
+          Paint()
+            ..color = const Color(0xFFE8C15A)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * .012);
+      paintText(c, label, o - Offset(0, r * .018), r * .1,
+          const Color(0xFF16161D));
+      paintText(c, '$n', o + Offset(0, r * .056), r * .05,
+          const Color(0xFF7A1020));
+    }
+  }
 }
 
 class PokerScene extends StatefulWidget {
@@ -193,6 +257,18 @@ class _PokerSceneState extends State<PokerScene>
   Map<String, dynamic>? _show;
   String _showSay = '';
   int _showAt = 0;
+
+  /// Fin de l'abattage : il reste affiché jusqu'à la 1re fléchette de la
+  /// donne suivante (au moins [_showMin]), au plus [_showMax].
+  int _showUntil = 0;
+  static const _showMin = 4500, _showMax = 30000;
+  bool get _showing =>
+      _show != null && (game.finished || _now <= _showUntil);
+
+  // décor fixe (table + croupier + rebord) cuit en image par pose
+  final _bg = <bool, ui.Image>{};
+  Object? _bgKey;
+  double _dpr = 1;
   (int, int)? _turn;
 
   static int get _now => DateTime.now().millisecondsSinceEpoch;
@@ -219,6 +295,9 @@ class _PokerSceneState extends State<PokerScene>
     AudioService.instance.stopLoop();
     _ticker.dispose();
     _repaint.dispose();
+    for (final i in _bg.values) {
+      i.dispose();
+    }
     super.dispose();
   }
 
@@ -234,7 +313,7 @@ class _PokerSceneState extends State<PokerScene>
 
   void _tick(Duration _) {
     _repaint.value++;
-    if (Perf.lite && _now > _busyUntil) _ticker.stop();
+    if (_now > _busyUntil) _ticker.stop();
   }
 
   void _talk(String text) {
@@ -255,6 +334,10 @@ class _PokerSceneState extends State<PokerScene>
   void onEvent(Map<String, dynamic> e) {
     switch (e['type']) {
       case 'card':
+        if (_show != null && _now <= _showUntil) {
+          _showUntil = max(_now + 700, _showAt + _showMin);
+          _kick(_showUntil - _now + 100);
+        }
         final code = e['code'] as int? ?? 0;
         if (e['p'] == game.current) _dealt[e['i'] as int? ?? 0] = _now;
         _dealPose = _now + 450;
@@ -274,6 +357,7 @@ class _PokerSceneState extends State<PokerScene>
       case 'show':
         _show = e;
         _showAt = _now;
+        _showUntil = _now + _showMax;
         final wins = (e['wins'] as List).cast<bool>();
         final names = [
           for (var i = 0; i < wins.length; i++)
@@ -287,7 +371,11 @@ class _PokerSceneState extends State<PokerScene>
         arcadeSfx('pk_allin', delayMs: 300);
         arcadeSfx('pk_chips', delayMs: 900);
         if (names.isNotEmpty) arcadeSfx('pk_win', volume: .7, delayMs: 1300);
-        _kick(_showMs + 200);
+        // lignes qui arrivent puis image fixe (relancée à la fin)
+        _kick(wins.length * 250 + 600);
+        Future.delayed(const Duration(milliseconds: _showMax + 100), () {
+          if (mounted) _kick(200);
+        });
         if (!game.finished) {
           Future.delayed(const Duration(milliseconds: _showMs), () {
             if (mounted) _shuffle();
@@ -298,8 +386,32 @@ class _PokerSceneState extends State<PokerScene>
 
   static const _showMs = 5500;
 
+  /// Table, croupier et rebord en une image (une seule par pose et par
+  /// taille) : la TV ne redessine plus 2 fois la grande image à chaque image.
+  ui.Image? background(Size s, bool dealing) {
+    final key = (s, _dpr, PokerArt.ready);
+    if (key != _bgKey) {
+      for (final i in _bg.values) {
+        i.dispose();
+      }
+      _bg.clear();
+      _bgKey = key;
+    }
+    if (_bg[dealing] case final img?) return img;
+    if (s.isEmpty) return null;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec)..scale(_dpr);
+    _PokerPainter.paintBackground(c, s, dealing);
+    final pic = rec.endRecording();
+    final img = pic.toImageSync(
+        (s.width * _dpr).ceil(), (s.height * _dpr).ceil());
+    pic.dispose();
+    return _bg[dealing] = img;
+  }
+
   @override
   Widget build(BuildContext context) {
+    _dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     checkEvent();
     // nouveau joueur : ses cartes déjà posées ne revolent pas
     final turn = (game.current, game.round);
@@ -349,30 +461,26 @@ class _PokerPainter extends CustomPainter {
 
   PracticeGame get g => st.game;
 
-  @override
-  void paint(Canvas c, Size s) {
-    final now = _PokerSceneState._now;
+  /// Décor fixe : table, croupier (pose), rebord / sabot / rack devant lui.
+  static void paintBackground(Canvas c, Size s, bool dealing) {
     final k = max(s.width / 1280, s.height / 714);
     final ox = (s.width - 1280 * k) / 2, oy = (s.height - 714 * k) / 2;
     Offset p(double x, double y) => Offset(ox + x * k, oy + y * k);
     final table = PokerArt.table;
     final dst = Rect.fromLTWH(ox, oy, 1280 * k, 714 * k);
+    final paint = Paint()..filterQuality = FilterQuality.medium;
     if (table != null) {
       c.drawImageRect(
           table,
           Rect.fromLTWH(0, 0, table.width.toDouble(), table.height.toDouble()),
           dst,
-          Paint()..filterQuality = FilterQuality.medium);
+          paint);
     } else {
       c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF0C4A2D));
     }
-    // croupier (derrière le rebord de la table)
-    final dealerFoot = p(700, 342), dealerH = 262 * k;
-    final dealing = now < st._dealPose ||
-        (now < st._shuffleUntil && ((st._shuffleUntil - now) ~/ 280).isEven);
+    final dealerFoot = p(700, 342), h = 262 * k;
     final sprite = dealing ? PokerArt.deal : PokerArt.wait;
     if (sprite != null) {
-      final h = dealerH * (Perf.lite ? 1 : 1 + sin(now / 900) * .006);
       final w = h * sprite.width / sprite.height;
       c.drawImageRect(
           sprite,
@@ -380,9 +488,8 @@ class _PokerPainter extends CustomPainter {
               0, 0, sprite.width.toDouble(), sprite.height.toDouble()),
           Rect.fromLTWH(dealerFoot.dx - w / 2 - (dealing ? 6 : 0),
               dealerFoot.dy - h, w, h),
-          Paint()..filterQuality = FilterQuality.medium);
+          paint);
     }
-    // avant-plan : le rebord, le sabot et le rack repassent devant lui
     if (table != null) {
       c.save();
       final clip = Path()
@@ -396,8 +503,27 @@ class _PokerPainter extends CustomPainter {
           table,
           Rect.fromLTWH(0, 0, table.width.toDouble(), table.height.toDouble()),
           dst,
-          Paint()..filterQuality = FilterQuality.medium);
+          paint);
       c.restore();
+    }
+  }
+
+  @override
+  void paint(Canvas c, Size s) {
+    final now = _PokerSceneState._now;
+    final k = max(s.width / 1280, s.height / 714);
+    final ox = (s.width - 1280 * k) / 2, oy = (s.height - 714 * k) / 2;
+    Offset p(double x, double y) => Offset(ox + x * k, oy + y * k);
+    final dealerFoot = p(700, 342), dealerH = 262 * k;
+    final dealing = now < st._dealPose ||
+        (now < st._shuffleUntil && ((st._shuffleUntil - now) ~/ 280).isEven);
+    final bg = st.background(s, dealing);
+    if (bg != null) {
+      c.drawImageRect(
+          bg,
+          Rect.fromLTWH(0, 0, bg.width.toDouble(), bg.height.toDouble()),
+          Offset.zero & s,
+          Paint()..filterQuality = FilterQuality.low);
     }
 
     // main du joueur en cours, au centre du tapis
@@ -448,9 +574,7 @@ class _PokerPainter extends CustomPainter {
         maxWidth: 300 * k);
     // donne / tour
     final (d, tr) = pokerDeal(g);
-    final showing = st._show != null &&
-        (g.finished || now - st._showAt <= _PokerSceneState._showMs);
-    if (!showing) {
+    if (!st._showing) {
       paintText(c, 'DONNE $d / ${g.roundLimit! ~/ 2} · TOUR $tr / 2',
           Offset(s.width / 2, 18), 16, const Color(0xFFE8C15A),
           shadow: true);
@@ -519,7 +643,7 @@ class _PokerPainter extends CustomPainter {
     final say = st._say;
     if (say == null ||
         now - st._sayAt > 2600 ||
-        st._show != null && now - st._showAt < _PokerSceneState._showMs) {
+        st._showing) {
       return;
     }
     final a = (min(1, (now - st._sayAt) / 150) *
@@ -559,7 +683,7 @@ class _PokerPainter extends CustomPainter {
     final e = st._show;
     if (e == null) return;
     final age = now - st._showAt;
-    if (age > _PokerSceneState._showMs && !g.finished) return;
+    if (!st._showing) return;
     c.drawRect(
         Offset.zero & s, Paint()..color = Colors.black.withValues(alpha: .62));
     paintText(
@@ -567,6 +691,11 @@ class _PokerPainter extends CustomPainter {
         shadow: true);
     paintText(c, st._showSay, Offset(s.width / 2, 44), 14, Colors.white,
         shadow: true);
+    if (!g.finished && age > _PokerSceneState._showMin) {
+      paintText(c, 'LANCE POUR LA DONNE SUIVANTE', Offset(s.width - 16, 22),
+          11, Colors.white60,
+          align: TextAlign.right);
+    }
     final hands =
         (e['hands'] as List).map((h) => (h as List).cast<int>()).toList();
     final gains = (e['gains'] as List).cast<int>();
@@ -610,10 +739,13 @@ class _PokerPainter extends CustomPainter {
               for (var j = 0; j < hands[i].length; j++)
                 if (PokerCard(hands[i][j]).real) j
             ].take(5).toList();
-      final chh = rowH - 18, cww = chh * .7;
+      // cartes entre les noms et les gains (jamais sous « MEILLEURE MAIN »)
+      final left = s.width * .36, right = s.width - 150;
+      final cww = min((rowH - 18) * .7, (right - left) / 5 - 6),
+          chh = cww / .7;
       for (var j = 0; j < ids.length; j++) {
         c.save();
-        c.translate(s.width * .38 + j * (cww + 6), y + 7);
+        c.translate(left + j * (cww + 6), y + (rowH - 4 - chh) / 2);
         cardFace(c, PokerCard(hands[i][ids[j]]), Size(cww, chh));
         c.restore();
       }
@@ -623,7 +755,7 @@ class _PokerPainter extends CustomPainter {
       if (wins[i]) {
         paintText(c, 'MEILLEURE MAIN +50', Offset(s.width - 30, y + rowH * .75),
             fs * .6, const Color(0xFFFFD34F),
-            align: TextAlign.right);
+            align: TextAlign.right, maxWidth: 120);
       }
       c.restore();
     }
