@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.39
+
+- **Icônes 01 et Cricket en écriture stylisée** : 301, 501, 701, 901, FREEZE et le nom de chaque Cricket (CRICKET, CUT THROAT, CRICKET CACHÉ, WILD CARD, NO SCORE, TRIPLE ONLY, MICKEY MOUSE, CRICKET SHANGHAI…) en lettres italiques métallisées à la couleur du jeu, avec lueur ; faites par `tools/icons/text_icons.py`.
+- **Intro sur la TV** : plus d'écran noir d'un coup juste avant le bandeau. Le fond de l'intro arrive en fondu (0,25 s) et repart en fondu ; la grande cible tournante, cuite en image, est gardée sur la TV.
+
 ## v0.6.38
 
 - **Ma page** (nouvelle tuile, à la place d'Options qui passe dans la barre du haut à la place du profil) : suivi détaillé de n'importe quel joueur en 4 onglets. **Progression** (rangs, courbes partie après partie avec moyenne glissante, records, mois par mois), **Stats** avancées (9 premières fléchettes, doubles de fin, 60+ / 100+ / 140+ / 180, busts, marques par manche au Cricket…), **Cible** (carte de chaleur des segments touchés, anneaux, zones les plus touchées), **Parties** (historique par jeu, détail manche par manche de chaque partie). Filtres par période et par jeu. Chaque fléchette est désormais gardée au serveur (SQL `2026-12-01_ma_page.sql`).

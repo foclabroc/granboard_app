@@ -192,8 +192,8 @@ class _IntroViewState extends State<_IntroView>
 
   _IntroText get _text => _textCache!;
 
-  late final Widget _static =
-      Baked(child: CustomPaint(painter: _StaticBgPainter(widget.data.col)));
+  late final Widget _staticPaint =
+      CustomPaint(painter: _StaticBgPainter(widget.data.col));
 
   @override
   void didChangeDependencies() {
@@ -227,7 +227,13 @@ class _IntroViewState extends State<_IntroView>
             final out = _eIn(_prog(t, 3.5, 4.0));
             return Stack(children: [
               // fond fixe (noir teinté + vignette) : dessiné une seule fois
-              Positioned.fill(child: _static),
+              // fond fixe en fondu (0,25 s) : plus d'écran noir d'un coup
+              // avant que le bandeau arrive ; disparaît aussi en fondu
+              Positioned.fill(
+                  child: Baked(
+                      opacity: _eOut(_prog(t, 0, .25)) *
+                          (1 - _prog(t, 3.6, 4.0)),
+                      child: _staticPaint)),
               // bandes plein écran : débordent de la zone 16:9
               Positioned.fill(
                   child:
@@ -240,10 +246,8 @@ class _IntroViewState extends State<_IntroView>
                     width: 960,
                     height: 540,
                     child: Stack(clipBehavior: Clip.none, children: [
-                      // TV (affichage allégé) : pas de grande cible qui
-                      // tourne en transparence (calque plein écran à chaque
-                      // image, trop lourd pour les TV)
-                      if (!Perf.lite) _bigBoard(t, out),
+                      // grande cible cuite en image : légère, aussi sur la TV
+                      _bigBoard(t, out),
                       Positioned.fill(
                           child: CustomPaint(
                               painter: _TitlePainter(t, out, d, _text))),
