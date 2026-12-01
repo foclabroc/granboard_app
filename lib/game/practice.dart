@@ -57,6 +57,7 @@ enum PracticeKind {
   paint,
   bowling,
   grandPrix,
+  cross,
   // Arcade (v0.6.27)
   tugOfWar,
   vault,
@@ -98,8 +99,12 @@ class PracticeInfo {
 
   /// Nom du réglage « objectif » (Départ, Avance…).
   final String goalLabel;
+
+  /// Noms des objectifs (Cross : traversée), sinon le nombre.
+  final Map<int, String>? goalNames;
   const PracticeInfo(this.name, this.help,
       {this.goalLabel = 'Objectif',
+      this.goalNames,
       this.rounds,
       this.defaultRounds,
       this.goals,
@@ -285,6 +290,13 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
       party: true,
       minPlayers: 2,
       maxPlayers: 6),
+  PracticeKind.cross: PracticeInfo('Cross',
+      'Traverse la cible d\'un bord à l\'autre, case après case : double, grand simple, triple, petit simple, 25, bull, 25, puis le numéro d\'en face jusqu\'à son double. Une fléchette à côté ne compte pas. Le premier arrivé gagne ; en solo, bats ton record de fléchettes.',
+      goalLabel: 'Traversée',
+      goals: [0, 1, 2],
+      defaultGoal: 0,
+      goalNames: {0: 'Horizontale (11 → 6)', 1: 'Verticale (20 → 3)', 2: 'Au hasard'},
+      party: true),
   PracticeKind.tugOfWar: PracticeInfo('Tir à la corde',
       'Joueur 1 (et 3, 5…) tire à gauche, joueur 2 (et 4, 6…) à droite : chaque point marqué tire la corde vers ton camp. Le premier camp qui l\'amène à son but gagne.',
       goalLabel: 'But à',
@@ -366,6 +378,9 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
 String practiceScoreText(String? kind, num v) {
   if (kind == PracticeKind.timeAttack.name) {
     return v <= -100000 ? '—' : formatChrono(-v * 1000);
+  }
+  if (kind == PracticeKind.cross.name) {
+    return v > kCrossSteps ? plural(1000 - v.toInt(), 'fléchette') : '${v.toInt()}/$kCrossSteps';
   }
   return '${v.toInt()}';
 }
@@ -864,6 +879,7 @@ abstract class PracticeRules {
         PracticeKind.paint => _Paint(s),
         PracticeKind.bowling => _Bowling(s),
         PracticeKind.grandPrix => _GrandPrix(s),
+        PracticeKind.cross => _Cross(s),
         PracticeKind.tugOfWar => _Tug(s),
         PracticeKind.vault => _Vault(s),
         PracticeKind.fightClub => _Fight(s),
@@ -3459,4 +3475,112 @@ List<int> grandPrixNumbers(PracticeGame g) {
   final r = g.rules;
   if (r is! _GrandPrix) return const [];
   return [for (var i = 0; i < g.players.length; i++) r.numberOf(g, i)];
+}
+
+// ─── Cross ───
+
+/// Cases d'une traversée (double, grand simple, triple, petit simple, 25,
+/// bull, 25, puis la même chose à l'envers de l'autre côté).
+const kCrossSteps = 11;
+
+/// Numéros de départ et d'arrivée de la traversée.
+(int, int) crossEnds(PracticeSettings s) {
+  const order = kArcadeBoardOrder;
+  switch (s.goalOrDefault) {
+    case 1:
+      return (20, 3);
+    case 2:
+      final r = Random(s.seed * 31 + 7);
+      final i = r.nextInt(20);
+      return (order[i], order[(i + 10) % 20]);
+    default:
+      return (11, 6);
+  }
+}
+
+/// Les 11 cases de la traversée, dans l'ordre.
+List<DartHit> crossPath(PracticeSettings s) {
+  final (a, b) = crossEnds(s);
+  return [
+    DartHit(a, 2, Ring.double),
+    DartHit(a, 1, Ring.singleOuter),
+    DartHit(a, 3, Ring.triple),
+    DartHit(a, 1, Ring.singleInner),
+    const DartHit(25, 1, Ring.outerBull),
+    const DartHit(25, 2, Ring.innerBull),
+    const DartHit(25, 1, Ring.outerBull),
+    DartHit(b, 1, Ring.singleInner),
+    DartHit(b, 3, Ring.triple),
+    DartHit(b, 1, Ring.singleOuter),
+    DartHit(b, 2, Ring.double),
+  ];
+}
+
+String crossLabel(DartHit h) => switch (h.ring) {
+      Ring.innerBull => 'BULL',
+      Ring.outerBull => '25',
+      Ring.double => 'D${h.number}',
+      Ring.triple => 'T${h.number}',
+      Ring.singleOuter => 'GRAND ${h.number}',
+      Ring.singleInner => 'PETIT ${h.number}',
+    };
+
+class _Cross extends PracticeRules {
+  _Cross(super.s);
+  late final List<DartHit> path = crossPath(s);
+
+  @override
+  bool get goalEndsGame => true;
+  @override
+  int? roundLimit(PracticeGame g) => 40;
+  @override
+  String rulesLabel(PracticeGame g) {
+    final (a, b) = crossEnds(s);
+    return '$a → $b';
+  }
+
+  @override
+  String target(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    return st.done ? 'ARRIVÉ' : crossLabel(path[st.step]);
+  }
+
+  @override
+  List<DartHit> zones(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    return st.done ? const [] : [path[st.step]];
+  }
+
+  @override
+  void onDart(PracticeGame g, int p, PracticeTurn t, PracticeDart d) {
+    final st = g.stateOf(p);
+    final h = d.hit;
+    if (h == null || st.done) return;
+    final want = path[st.step];
+    if (h.number != want.number || h.ring != want.ring) return;
+    d.ok = true;
+    d.points = 1;
+    st.step++;
+    st.score = st.step;
+    if (st.step >= kCrossSteps) {
+      st.done = true;
+      // Score gardé : moins de fléchettes = mieux (au-dessus de 11)
+      st.score = 1000 - st.darts;
+      t.note = 'TRAVERSÉE EN ${st.darts}';
+    }
+  }
+
+  @override
+  String info(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    return st.done
+        ? plural(st.darts, 'fléchette').toUpperCase()
+        : 'CASE ${st.step + 1}/$kCrossSteps · ${st.darts} FL.';
+  }
+
+  @override
+  String scoreText(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    return st.done ? '${st.darts} fl.' : '${st.step}/$kCrossSteps';
+  }
 }

@@ -334,7 +334,9 @@ class _ColumnsArena extends StatelessWidget {
                             (height < 30 ? 0.92 : (active ? 0.72 : 0.62)),
                         child: CustomPaint(
                           painter: MarkPainter(
-                              g.marksOf(s, t), g.dead(t) ? Tv.muted : color),
+                              g.marksOf(s, t), g.dead(t) ? Tv.muted : color,
+                              rings: g.ringsOf(s, t),
+                              bull: g.targets[t].number == 25),
                         ),
                       ),
                     ),
@@ -705,7 +707,9 @@ class _MarksArena extends StatelessWidget {
                       dimension: mark,
                       child: CustomPaint(
                         painter: MarkPainter(
-                            g.marksOf(s, t), g.dead(t) ? Tv.muted : color),
+                            g.marksOf(s, t), g.dead(t) ? Tv.muted : color,
+                            rings: g.ringsOf(s, t),
+                            bull: g.targets[t].number == 25),
                       ),
                     ),
                   ),
@@ -1098,16 +1102,61 @@ class _PlayersBar extends StatelessWidget {
 }
 
 /// Marques du Cricket : / (1), X (2), X entouré (3, fermé).
+/// Shanghai ([rings] non nul) : lettres S · D · T allumées une à une.
 class MarkPainter extends CustomPainter {
   final int marks;
   final Color color;
 
+  /// Shanghai : S (1), D (2), T (4) touchés.
+  final int? rings;
+  final bool bull;
+
   /// Épaisseur du trait (part de la taille).
   final double weight;
-  MarkPainter(this.marks, this.color, {this.weight = 0.12});
+  MarkPainter(this.marks, this.color,
+      {this.weight = 0.12, this.rings, this.bull = false});
+
+  void _paintRings(Canvas canvas, Size size, int got) {
+    final w = size.width;
+    final letters = bull ? const ['S', 'D'] : const ['S', 'D', 'T'];
+    final closed = marks >= 3;
+    final cell = w * (bull ? 0.4 : 0.31);
+    final x0 = (w - cell * letters.length) / 2;
+    for (var i = 0; i < letters.length; i++) {
+      final on = got & (1 << i) != 0;
+      final tp = TextPainter(
+        text: TextSpan(
+          text: letters[i],
+          style: TextStyle(
+            fontFamily: Tv.font,
+            fontWeight: FontWeight.w800,
+            fontSize: cell * 1.35,
+            height: 1,
+            color: on ? color : color.withValues(alpha: 0.3),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(
+          canvas,
+          Offset(x0 + cell * i + (cell - tp.width) / 2,
+              (w - tp.height) / 2));
+    }
+    if (closed) {
+      canvas.drawCircle(
+          Offset(w / 2, w / 2),
+          w * 0.45,
+          Paint()
+            ..color = color
+            ..strokeWidth = math.max(1.5, w * weight * 0.7)
+            ..style = PaintingStyle.stroke);
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
+    final r = rings;
+    if (r != null) return _paintRings(canvas, size, r);
     if (marks <= 0) return;
     final w = size.width;
     final p = Paint()
@@ -1125,7 +1174,10 @@ class MarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(MarkPainter old) =>
-      old.marks != marks || old.color != color;
+      old.marks != marks ||
+      old.color != color ||
+      old.rings != rings ||
+      old.bull != bull;
 }
 
 // ─── Résultats ───

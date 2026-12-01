@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../audio.dart';
 import '../board_service.dart';
+import '../game/cricket.dart' show CricketVariant;
 import '../game/practice.dart';
 import '../game_save.dart';
 import '../tournament.dart' show LocalTournamentStore;
@@ -28,6 +29,7 @@ import 'game_picker_page.dart';
 import 'setup_page.dart';
 import 'sound_settings.dart';
 import 'options_page.dart';
+import 'stats_page.dart' show openPlayerStats;
 import 'theme.dart';
 import 'tile_fx.dart';
 import 'tile_art.dart';
@@ -337,19 +339,11 @@ class _HomePageState extends State<HomePage>
                           label: 'SON',
                           onTap: () => showSoundSettings(context),
                         ),
-                        ListenableBuilder(
-                          listenable: PlayerStore.instance,
-                          builder: (context, _) {
-                            final me = PlayerStore.instance.owner;
-                            return _BarButton(
-                              key: const ValueKey('me-chip'),
-                              icon: _MeChip(me: me),
-                              label: me == null ? 'JOUEURS' : 'PROFIL',
-                              onTap: () => _open(me == null
-                                  ? const PlayersPage()
-                                  : PlayerDetailPage(player: me)),
-                            );
-                          },
+                        _BarButton(
+                          key: const ValueKey('bar-options'),
+                          icon: const Icon(Icons.tune, size: 24),
+                          label: 'OPTIONS',
+                          onTap: () => _open(const OptionsPage()),
                         ),
                       ],
                     ),
@@ -376,7 +370,7 @@ class _HomePageState extends State<HomePage>
                               tint: const Color(0xFF21C46B),
                               anim: _spin,
                               art: TileArt.cricket,
-                              kicker: '8 VARIANTES',
+                              kicker: '${CricketVariant.values.length} VARIANTES',
                               title: 'CRICKET',
                               image: 'cricket',
                               icon: Icons.grid_view_rounded,
@@ -464,18 +458,28 @@ class _HomePageState extends State<HomePage>
                             ),
                             ListenableBuilder(
                               listenable: PlayerStore.instance,
-                              builder: (context, _) => _Tile(
-                                key: const ValueKey('tile-options'),
-                                tint: const Color(0xFF8A93A6),
-                                anim: _spin,
-                                art: TileArt.options,
-                                kicker:
-                                    '${PlayerStore.instance.players.length} JOUEUR${PlayerStore.instance.players.length > 1 ? 'S' : ''} · RÉGLAGES',
-                                title: 'OPTIONS',
-                                image: 'options',
-                                icon: Icons.tune,
-                                onTap: () => _open(const OptionsPage()),
-                              ),
+                              builder: (context, _) {
+                                final me = PlayerStore.instance.owner;
+                                return _Tile(
+                                  key: const ValueKey('tile-mypage'),
+                                  tint: const Color(0xFF19D36B),
+                                  anim: _spin,
+                                  art: TileArt.options,
+                                  kicker: me == null
+                                      ? 'PROGRESSION · STATS · CIBLE'
+                                      : '${me.name.toUpperCase()} · PROGRESSION',
+                                  title: 'MA PAGE',
+                                  image: 'mypage',
+                                  icon: Icons.insights,
+                                  onTap: () => me == null
+                                      ? _open(const PlayersPage())
+                                      : openPlayerStats(context,
+                                          id: me.key,
+                                          name: me.name,
+                                          color: PlayerStore.instance
+                                              .colorOf(me.key)),
+                                );
+                              },
                             ),
                           ]),
                         ),
@@ -820,7 +824,7 @@ class _BarButton extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 3, 10, 2),
+              padding: const EdgeInsets.fromLTRB(8, 3, 8, 2),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -834,29 +838,6 @@ class _BarButton extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// Profil principal : photo et rang.
-class _MeChip extends StatelessWidget {
-  final PlayerProfile? me;
-  const _MeChip({required this.me});
-
-  @override
-  Widget build(BuildContext context) {
-    final me = this.me;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        me == null
-            ? const Icon(Icons.groups, size: 24)
-            : PlayerAvatar.of(me, size: 26),
-        if (me != null && me.rating != null) ...[
-          const SizedBox(width: 5),
-          RankChip(me.key, size: 12),
-        ],
-      ],
-    );
-  }
 }
 
 /// État de la cible en pastille : touche = choisir une cible, menu = outils.

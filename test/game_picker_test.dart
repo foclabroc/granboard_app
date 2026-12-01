@@ -38,7 +38,7 @@ void main() {
   test('Chaque famille a ses jeux dans la mosaïque', () {
     expect(pickItems('x01').map((i) => i.id),
         ['301', '501', '701', '901', 'freeze']);
-    expect(pickItems('cricket').length, 8);
+    expect(pickItems('cricket').length, 9);
     final party = [
       for (final k in PracticeKind.values)
         if (kPracticeInfo[k]!.party) k.name

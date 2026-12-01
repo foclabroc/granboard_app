@@ -235,6 +235,17 @@ class GbServer {
   static Future<Map<String, dynamic>> stats(int id) async =>
       _map(await rpc('gb_stats', {'p_id': id}));
 
+  /// Ma page : totaux, stats avancées, segments touchés, courbe.
+  /// [kind] : null = tous les jeux, x01 | cricket | practice ;
+  /// [days] : null = depuis toujours.
+  static Future<Map<String, dynamic>> myPage(int id,
+          {String? kind, int? days}) async =>
+      _map(await rpc('gb_mypage', {'p_id': id, 'p_kind': kind, 'p_days': days}));
+
+  /// Détail d'une partie (tous les joueurs, avec leurs fléchettes).
+  static Future<Map<String, dynamic>> gameDetail(int gid) async =>
+      _map(await rpc('gb_game_detail', {'p_gid': gid}));
+
   /// [kind] : rating, wins, avg, n180, checkout, high
   static Future<List<Map<String, dynamic>>> top(String kind,
           {int limit = 50}) async =>

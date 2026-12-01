@@ -381,6 +381,13 @@ class _TvSheetState extends State<_TvSheet> {
             link.fullAnim,
             (v) => link.setFullAnim(v)),
         _switch(
+            'tv-720',
+            'Dessin en 720p (Android TV)',
+            'Bien plus fluide, image un peu moins fine. Coupé = pleine '
+                'définition (l\'écran redémarre).',
+            link.res != 'full',
+            (v) => link.setGfx(res: v ? '720' : 'full')),
+        _switch(
             'tv-skia',
             'Moteur Skia (Android TV)',
             'À essayer si l\'écran saccade (il redémarre tout seul).',

@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'game/cricket.dart';
+import 'game/darts_game.dart';
 import 'game/match.dart';
 import 'game/practice.dart';
 import 'game/personas.dart';
+import 'game/throws.dart';
 import 'game/x01.dart';
 import 'media.dart';
 import 'server.dart';
@@ -360,8 +362,9 @@ class PlayerStore extends ChangeNotifier {
     }
     // Une partie en attente qui pose problème ne doit pas empêcher la
     // mise à jour des profils et des photos
+    // (appelé aussi depuis un envoi en cours : il ne s'attend pas lui-même)
     try {
-      await flush();
+      if (_flushing == null) await flush();
     } catch (_) {}
     // Photos relues en entier : le cache du téléphone (rangé par id) peut
     // dater d'un ancien compte qui avait le même id (serveur remis à zéro)
@@ -401,18 +404,33 @@ class PlayerStore extends ChangeNotifier {
   }
 
   /// Envoie les parties en attente. Renvoie true si tout est parti.
-  Future<bool> flush() async {
-    if (syncing) return pending.isEmpty;
+  ///
+  /// Un envoi déjà en cours est attendu (plutôt que de répondre tout de
+  /// suite « pas encore parti »).
+  Future<bool> flush() => _flushing ??= _flush().whenComplete(() {
+        _flushing = null;
+      });
+
+  Future<bool>? _flushing;
+
+  Future<bool> _flush() async {
     syncing = true;
     try {
       while (pending.isNotEmpty) {
         final g = pending.first;
         final send = <Map<String, dynamic>>[];
+        // Fléchettes et stats avancées : envoyées après la partie
+        final extras = <(String, Object?, Object?)>[];
         for (final pl in (g['players'] as List)) {
           final m = Map<String, dynamic>.from(pl as Map);
           final acc = byId('${m.remove('pid')}');
+          final throws = m.remove('throws');
+          final adv = m.remove('adv');
           if (acc == null || acc.expired) continue;
           send.add({...m, 'token': acc.token});
+          if (throws != null || adv != null) {
+            extras.add((acc.token, throws, adv));
+          }
         }
         if (send.isEmpty) {
           // Joueurs oubliés ou à reconnecter : on garde si reconnexion possible
@@ -430,6 +448,16 @@ class PlayerStore extends ChangeNotifier {
               if (e.key != 'link') e.key: e.value,
             'players': send
           });
+          for (final (token, throws, adv) in extras) {
+            try {
+              await GbServer.rpc('gb_game_extra', {
+                'p_token': token,
+                'p_cid': g['cid'],
+                'p_throws': throws ?? '',
+                'p_adv': adv,
+              });
+            } catch (_) {}
+          }
           // Partie en ligne : reliée à celle de l'adversaire (historique)
           if (link is String) {
             try {
@@ -460,6 +488,16 @@ class PlayerStore extends ChangeNotifier {
     }
   }
 
+  /// Fléchettes (throws) et stats avancées (adv) d'un joueur, pour Ma page.
+  static Map<String, dynamic> _extra(
+      DartsGame g, int i, Map<String, num>? adv) {
+    final t = encodeThrows(g, i);
+    return {
+      if (t != null) 'throws': t,
+      if (adv != null) 'adv': adv,
+    };
+  }
+
   /// Enregistre une partie X01 terminée (envoi immédiat ou plus tard).
   /// Renvoie true si elle est déjà sur le serveur.
   Future<bool> recordX01(X01Game g, {String? link}) async {
@@ -479,6 +517,7 @@ class PlayerStore extends ChangeNotifier {
         'n180': s.count180,
         if (s.checkout != null) 'checkout': s.checkout,
         'remaining': s.remaining,
+        ..._extra(g, i, advX01(g, i)),
       });
     }
     if (ps.isEmpty) return true; // que des invités
@@ -520,6 +559,7 @@ class PlayerStore extends ChangeNotifier {
         'marks': s.marks,
         'highest': s.bestTurn,
         'remaining': 0,
+        ..._extra(g, i, advCricket(g, i)),
       });
     }
     if (ps.isEmpty) return true;
@@ -577,6 +617,7 @@ class PlayerStore extends ChangeNotifier {
         'marks': s.good,
         'highest': 0,
         'remaining': 0,
+        ..._extra(g, i, null),
       });
     }
     if (ps.isEmpty) return true;

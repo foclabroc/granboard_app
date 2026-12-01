@@ -49,7 +49,7 @@ Pour une mise à jour de la TV, refais simplement les étapes 3 à 5 avec la nou
 3. Touche la pastille **cible** en haut de l'accueil, puis ta GranBoard. Ensuite l'appli s'y reconnecte toute seule.
 4. Choisis une tuile, règle la partie, **LANCER**. Le bouton de la cible (ou « Suivant ») passe au joueur suivant.
 
-L'accueil, en 8 tuiles : **01**, **Cricket**, **Party**, **Tournois**, **Medley**, **Entraînement**, **En ligne**, **Options**. La barre du haut donne accès aux joueurs du téléphone, aux **STATS** (classements), à la **TV**, au **SON** et à ton **PROFIL** (photo + rang).
+L'accueil, en 8 tuiles : **01**, **Cricket**, **Party**, **Tournois**, **Medley**, **Entraînement**, **En ligne**, **Ma page**. La barre du haut donne accès aux joueurs du téléphone, aux **STATS** (classements), à la **TV**, au **CAST**, au **SON** et aux **OPTIONS**.
 
 ## Les jeux
 
@@ -84,6 +84,7 @@ Fermer les numéros (3 marques : simple = 1, double = 2, triple = 3) puis marque
 | **No Score** | Pas de points : le premier qui ferme tout gagne. |
 | **Triple Only** | 20 à 15 sans bull, seuls les triples comptent (un triple ferme). |
 | **Mickey Mouse** | 20 à 12, puis Doubles, Triples et bull. Un double ou un triple inutile marque sur « D » ou « T ». |
+| **Cricket Shanghai** | 20 à 15 et bull, mais pour fermer un numéro il faut son simple, son double et son triple (bull : 25 et 50). Les lettres S · D · T s'allument au fur et à mesure. |
 
 Deux vues au choix (bouton VUE) : **classique** façon GranBoard (numéros au centre, joueurs de chaque côté) ou **en lignes** (un joueur par ligne, idéale à beaucoup).
 
@@ -120,7 +121,7 @@ Un match en plusieurs **legs** : 3, 5, 7, 9, 11 ou 13 legs, le premier à la maj
 | **Pirates** | Bull seulement : un navire coule tous les 200 points, puis chance au trésor. 15 manches. |
 | **Contre la montre** | Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours, le meilleur temps gagne. |
 
-### Party (31 jeux)
+### Party (32 jeux)
 
 ![Party](docs/screenshots/party.jpg)
 
@@ -147,6 +148,7 @@ Des jeux de soirée, la plupart à plusieurs.
 | **Le Chat et la Souris** | À 2 : la souris fait le tour de la cible avec quelques cases d'avance, le chat doit la rattraper. |
 | **Paint** | Chaque fléchette peint sa zone à ta couleur (et la vole aux autres) ; touche une zone à toi pour la protéger. |
 | **Bowling** | 10 frames, 2 fléchettes pour faire tomber 10 quilles (T20 = strike), strikes et spares comme au bowling. 300 au maximum. |
+| **Cross** | Traverse la cible d'un bord à l'autre case après case (D11, grand 11, T11, petit 11, 25, bull, 25, petit 6, T6, grand 6, D6), horizontale, verticale ou au hasard. Le premier arrivé gagne ; en solo, bats ton record de fléchettes. |
 | **Grand Prix** | Course de voitures : ton numéro fait avancer ta voiture, le bull donne un turbo, le numéro d'un adversaire lui fait faire un tête-à-queue. |
 
 Les 11 jeux « arcade » (v0.6.27) ont chacun leur propre écran animé à la place de la cible (la cible reste en petit à côté) :
@@ -204,6 +206,12 @@ Chaque famille de jeux a son propre **thème** (arène pour le 01, ardoise pour 
   - **PERSONNALISER** : photo (galerie, appareil photo ou 16 avatars fléchettes), couleur (16, dont arc-en-ciel), son du tour (21 sons ou sa propre voix enregistrée), cible préférée, prononciation du pseudo par l'annonceur, profil principal, retirer du téléphone.
   - **PARTIES** : les dernières parties.
 - **Rangs façon GranBoard** : de C à GM, avec une note sur 20 (« C 3,78 »), affichés à côté du nom dans tous les jeux.
+- **Ma page** (tuile de l'accueil, ou toucher un joueur dans les classements / En ligne : n'importe quel joueur) :
+  - **Progression** : rangs façon GranBoard, courbes partie après partie (moyenne 01, MPR) avec moyenne glissante et évolution sur 5 parties, records (meilleure moyenne, meilleur MPR, plus haute fin / manche, meilleur 501 / 301 en fléchettes, 180, série de victoires), tableau mois par mois.
+  - **Stats** : général, 01 (moyenne, 9 premières fléchettes, % de doubles de fin, legs gagnés, 60+ / 100+ / 140+ / 180, busts), Cricket (MPR, 5 / 7 / 9 marques, marques par manche), entraînement et Party ; filtres par période (7 / 30 / 90 jours) et par jeu.
+  - **Cible** : carte de chaleur des segments touchés, répartition simples / doubles / triples / 25 / bull / ratées, zones et numéros les plus touchés.
+  - **Parties** : historique filtré par jeu ; toucher une partie = son détail, manche par manche et fléchette par fléchette, avec la carte de chaque joueur.
+  - Les fléchettes sont gardées depuis la v0.6.38 (les parties d'avant n'ont que leurs totaux).
 - **Classements** (bouton STATS) : rang, victoires, moyenne, 180, meilleure fin, meilleure manche, MPR, victoires au Cricket, chaque jeu d'entraînement et de Party ; filtres TOUS / MES JOUEURS / AMIS. Toucher un joueur ouvre ses stats.
 - **Mes réglages sur mon compte** : thème, cible, son, favoris, fond d'écran… sauvegardés sur le compte et proposés sur un nouveau téléphone.
 
@@ -299,6 +307,7 @@ Stats, rangs, classements, photos, sons, cibles des joueurs, réglages, écran T
 16. `2026-11-17_salons.sql`
 17. `2026-11-18_volatile.sql`
 18. `2026-11-18_direct.sql`
+19. `2026-12-01_ma_page.sql`
 
 `psql -U postgres -d postgres -f fichier.sql`
 

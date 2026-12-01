@@ -420,6 +420,7 @@ const kGameTints = <String, Color>{
   'cr_noScore': Color(0xFFC0393B),
   'cr_tripleOnly': Color(0xFF1F9D96),
   'cr_mickeyMouse': Color(0xFFB83C92),
+  'cr_shanghai': Color(0xFFD2691E),
   'pr_countUp': Color(0xFFC79A1A),
   'pr_target20': Color(0xFF3F9E44),
   'pr_targetBull': Color(0xFFC0393B),
@@ -457,6 +458,7 @@ const kGameTints = <String, Color>{
   'pr_paint': Color(0xFFB83C92),
   'pr_bowling': Color(0xFF8048C0),
   'pr_grandPrix': Color(0xFFC0393B),
+  'pr_cross': Color(0xFF1F9D96),
   'pr_timeAttack': Color(0xFF94602F),
   'pr_tugOfWar': Color(0xFFD2691E),
   'pr_vault': Color(0xFF5A6880),
@@ -484,6 +486,7 @@ IconData cricketIcon(CricketVariant v) => switch (v) {
       CricketVariant.noScore => Icons.block,
       CricketVariant.tripleOnly => Icons.filter_3,
       CricketVariant.mickeyMouse => Icons.pets,
+      CricketVariant.shanghai => Icons.layers,
     };
 
 IconData practiceIcon(PracticeKind k) => switch (k) {
@@ -524,6 +527,7 @@ IconData practiceIcon(PracticeKind k) => switch (k) {
       PracticeKind.paint => Icons.format_paint,
       PracticeKind.bowling => Icons.sports_baseball,
       PracticeKind.grandPrix => Icons.sports_motorsports,
+      PracticeKind.cross => Icons.swap_horiz,
       PracticeKind.timeAttack => Icons.timer,
       PracticeKind.tugOfWar => Icons.compare_arrows,
       PracticeKind.vault => Icons.lock_open,

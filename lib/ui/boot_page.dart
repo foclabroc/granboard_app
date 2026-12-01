@@ -13,6 +13,7 @@ import '../media.dart';
 import '../players.dart';
 import 'dartboard.dart';
 import 'game_fx.dart';
+import 'game_intro.dart';
 import 'theme.dart';
 import 'wallpaper.dart';
 
@@ -139,6 +140,8 @@ class _BootGateState extends State<BootGate> {
                   ),
                 ),
                 Positioned.fill(child: GameSplash(key: _splash)),
+                // intro des parties (bandeau, GAME ON…)
+                const Positioned.fill(child: GameIntroWarmup()),
               ],
             ),
           ),

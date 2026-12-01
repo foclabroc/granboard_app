@@ -540,17 +540,41 @@ class _OnlinePageState extends State<OnlinePage> {
     ];
     final here = all.where((p) => !p.offline).length;
     final friends = all.where((p) => p.isFriend).length;
-    Widget chip(String id, String label) => Padding(
+    // Filtres en parts égales : ils tiennent tous à côté de la recherche
+    Widget chip(String id, String label) {
+      final on = _filter == id;
+      return Expanded(
+        child: Padding(
           padding: const EdgeInsets.only(right: 6),
-          child: ChoiceChip(
-            key: ValueKey('people-$id'),
-            visualDensity: VisualDensity.compact,
-            showCheckmark: false,
-            selected: _filter == id,
-            label: Text(label),
-            onSelected: (_) => setState(() => _filter = id),
+          child: Material(
+            color: on ? Tv.gold : Colors.black.withValues(alpha: 0.35),
+            shape: StadiumBorder(
+                side: BorderSide(color: on ? Tv.gold : Tv.line)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: ValueKey('people-$id'),
+              onTap: () => setState(() => _filter = id),
+              child: SizedBox(
+                height: 34,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label,
+                          maxLines: 1,
+                          style: Tv.title(15,
+                              color: on ? Colors.black : Colors.white)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-        );
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -558,16 +582,9 @@ class _OnlinePageState extends State<OnlinePage> {
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
           child: Row(
             children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    chip('all', 'TOUS (${all.length})'),
-                    chip('online', 'EN LIGNE ($here)'),
-                    chip('friends', 'AMIS ($friends)'),
-                  ]),
-                ),
-              ),
+              chip('all', 'TOUS (${all.length})'),
+              chip('online', 'EN LIGNE ($here)'),
+              chip('friends', 'AMIS ($friends)'),
               SizedBox(
                 width: 120,
                 child: SizedBox(

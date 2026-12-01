@@ -15,17 +15,23 @@ void main() {
             (c) async {
       calls.add(c);
       if (c.method == 'gfxInfo') {
-        return {'engine': 'skia', 'display': '', 'size': '1920×1080'};
+        return {
+          'engine': 'skia',
+          'display': '',
+          'size': '1280×720',
+          'res': '720'
+        };
       }
       return null;
     });
     TvGfx.enabled = true;
-    TvGfx.engine = 'skia';
-    TvGfx.video = 'auto';
-    TvGfx.hwFailed = false;
+    TvGfx.debugReset();
   });
 
-  tearDown(() => TvGfx.enabled = false);
+  tearDown(() {
+    TvGfx.enabled = false;
+    TvGfx.res = '720';
+  });
 
   test('Décodeur matériel au départ, logiciel après un échec', () async {
     await TvGfx.load();
@@ -53,5 +59,20 @@ void main() {
     expect((await SharedPreferences.getInstance()).getString(TvGfx.kEngine),
         'impeller');
     expect(TvGfx.label, contains('SKIA'));
+  });
+
+  test('720p par défaut ; pleine définition demandée : redémarrage', () async {
+    await TvGfx.load();
+    expect(TvGfx.res, '720');
+    expect(TvGfx.label, contains('720P'));
+    // téléphone d'avant la 0.6.38 (pas de res) : rien ne change
+    await TvGfx.apply({'render': 'skia', 'video': 'auto'});
+    expect(calls.where((c) => c.method == 'restart'), isEmpty);
+    await TvGfx.apply({'render': 'skia', 'video': 'auto', 'res': '720'});
+    expect(calls.where((c) => c.method == 'restart'), isEmpty);
+    await TvGfx.apply({'render': 'skia', 'video': 'auto', 'res': 'full'});
+    expect(calls.last.method, 'restart');
+    expect(
+        (await SharedPreferences.getInstance()).getString(TvGfx.kRes), 'full');
   });
 }

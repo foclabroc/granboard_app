@@ -14,6 +14,7 @@ import '../game/x01.dart';
 import '../granboard.dart';
 import 'award.dart';
 import 'setup_page.dart' show kTeamNames;
+import 'baked.dart';
 import 'theme.dart';
 import 'turn_banner.dart';
 
@@ -850,36 +851,33 @@ class GameSplashState extends State<GameSplash>
         if (v == 0 || v == 1) return const SizedBox.shrink();
         final scale = Curves.elasticOut.transform((v * 2.2).clamp(0, 1));
         final opacity = v < 0.75 ? 1.0 : (1 - (v - 0.75) / 0.25);
-        return Opacity(
-          opacity: opacity.clamp(0, 1),
-          child: Container(
-            color: Colors.black.withValues(alpha: 0.35 * opacity),
-            alignment: Alignment.center,
-            child: Transform.scale(
-              scale: 0.4 + 0.6 * scale,
-              child: Transform.rotate(
-                angle: -0.06,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 28, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.black,
-                    border: Border.all(color: _color, width: 4),
-                    // ombre floue animée : trop lourde pour la TV
-                    boxShadow: Perf.lite
-                        ? null
-                        : [
-                            BoxShadow(
-                                color: _color.withValues(alpha: 0.6),
-                                blurRadius: 40)
-                          ],
-                  ),
-                  child: FittedBox(
-                    child: Text(
-                      _text,
-                      style: Tv.title(_big ? 120 : 90, color: _color)
-                          .copyWith(letterSpacing: 4),
-                    ),
+        // Cadre cuit une fois en image (ombre floue comprise), seulement
+        // agrandi / tourné / fondu à chaque image
+        return Container(
+          color: Colors.black.withValues(alpha: 0.35 * opacity.clamp(0, 1)),
+          alignment: Alignment.center,
+          child: Baked(
+            opacity: opacity,
+            scale: 0.4 + 0.6 * scale,
+            angle: -0.06,
+            child: Padding(
+              padding: const EdgeInsets.all(64),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  border: Border.all(color: _color, width: 4),
+                  boxShadow: [
+                    BoxShadow(
+                        color: _color.withValues(alpha: 0.6), blurRadius: 40)
+                  ],
+                ),
+                child: FittedBox(
+                  child: Text(
+                    _text,
+                    style: Tv.title(_big ? 120 : 90, color: _color)
+                        .copyWith(letterSpacing: 4),
                   ),
                 ),
               ),

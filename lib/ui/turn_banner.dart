@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../players.dart';
+import 'baked.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -118,10 +119,14 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                 child: ColoredBox(
                     color: Colors.black.withValues(alpha: 0.35 * fade)),
               ),
+              // Bandeau cuit une fois en image, seulement glissé / fondu
               Center(
-                child: FractionalTranslation(
-                  translation: Offset(dx, 0),
-                  child: Opacity(opacity: fade.clamp(0, 1), child: child),
+                child: LayoutBuilder(
+                  builder: (context, box) => Baked(
+                    opacity: fade,
+                    offset: Offset(dx * box.maxWidth, 0),
+                    child: child!,
+                  ),
                 ),
               ),
               // Trait lumineux qui file en sens inverse
@@ -144,73 +149,78 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
             ],
           );
         },
-        child: Transform(
-          transform: Matrix4.skewX(-0.18),
-          alignment: Alignment.center,
-          child: Container(
-            height: 96,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Colors.black.withValues(alpha: 0),
-                  Color.lerp(color, Colors.black, 0.35)!,
-                  Color.lerp(color, Colors.black, 0.6)!,
-                  Colors.black.withValues(alpha: 0),
+        // marge : l'ombre floue tient dans l'image
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 36),
+          child: Transform(
+            transform: Matrix4.skewX(-0.18),
+            alignment: Alignment.center,
+            child: Container(
+              height: 96,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.black.withValues(alpha: 0),
+                    Color.lerp(color, Colors.black, 0.35)!,
+                    Color.lerp(color, Colors.black, 0.6)!,
+                    Colors.black.withValues(alpha: 0),
+                  ],
+                  stops: const [0, 0.22, 0.78, 1],
+                ),
+                border: Border.symmetric(
+                  horizontal: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.75), width: 2),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                      color: color.withValues(alpha: 0.55), blurRadius: 30),
                 ],
-                stops: const [0, 0.22, 0.78, 1],
               ),
-              border: Border.symmetric(
-                horizontal: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.75), width: 2),
-              ),
-              boxShadow: [
-                BoxShadow(color: color.withValues(alpha: 0.55), blurRadius: 30),
-              ],
-            ),
-            child: Transform(
-              transform: Matrix4.skewX(0.18),
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2.5),
+              child: Transform(
+                transform: Matrix4.skewX(0.18),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2.5),
+                      ),
+                      child: PlayerAvatar(
+                          name: widget.name,
+                          color: color,
+                          size: 62,
+                          id: widget.id),
                     ),
-                    child: PlayerAvatar(
-                        name: widget.name,
-                        color: color,
-                        size: 62,
-                        id: widget.id),
-                  ),
-                  const SizedBox(width: 16),
-                  Flexible(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(widget.sub ?? 'AU TOUR DE',
-                            style: Tv.label(14, color: Colors.white70)
-                                .copyWith(letterSpacing: 3)),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(widget.name.toUpperCase(),
-                              maxLines: 1,
-                              style: Tv.title(54).copyWith(shadows: const [
-                                Shadow(color: Colors.black, blurRadius: 10),
-                              ])),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: RankChip(widget.id, size: 18),
-                        ),
-                      ],
+                    const SizedBox(width: 16),
+                    Flexible(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(widget.sub ?? 'AU TOUR DE',
+                              style: Tv.label(14, color: Colors.white70)
+                                  .copyWith(letterSpacing: 3)),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(widget.name.toUpperCase(),
+                                maxLines: 1,
+                                style: Tv.title(54).copyWith(shadows: const [
+                                  Shadow(color: Colors.black, blurRadius: 10),
+                                ])),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: RankChip(widget.id, size: 18),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

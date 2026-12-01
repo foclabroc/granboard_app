@@ -93,9 +93,15 @@ class TvLink extends ChangeNotifier {
   /// échoue) | sw (toujours logiciel).
   String video = 'auto';
 
-  Future<void> setGfx({String? engine, String? video}) async {
+  /// Définition du dessin de l'écran Android TV : 720 (défaut : dessiné en
+  /// 1280 × 720 puis agrandi, bien plus fluide) | full ; un changement fait
+  /// redémarrer l'écran.
+  String res = '720';
+
+  Future<void> setGfx({String? engine, String? video, String? res}) async {
     if (engine != null) this.engine = engine;
     if (video != null) this.video = video;
+    if (res != null) this.res = res;
     _resend();
     await _save();
   }
@@ -134,6 +140,7 @@ class TvLink extends ChangeNotifier {
         // valait impeller sans choix de l'utilisateur
         engine = j['render'] == 'impeller' ? 'impeller' : 'skia';
         video = j['video'] == 'sw' ? 'sw' : 'auto';
+        res = j['res'] == 'full' ? 'full' : '720';
         final snd = j['sound'];
         _setSound(
             snd is List ? snd.map((e) => '$e') : [snd is String ? snd : phone]);
@@ -169,6 +176,7 @@ class TvLink extends ChangeNotifier {
           'anim': fullAnim,
           'render': engine,
           'video': video,
+          'res': res,
         }));
   }
 
@@ -423,7 +431,7 @@ class TvLink extends ChangeNotifier {
         'calls': AudioService.instance.dartCalls,
         'anim': fullAnim,
         // engine : pour les écrans en 0.6.22
-        'gfx': {'render': engine, 'engine': engine, 'video': video},
+        'gfx': {'render': engine, 'engine': engine, 'video': video, 'res': res},
         'tease': AudioService.instance.teasing,
         'intro': GameIntro.on.value,
         'names': AudioService.instance.turnNames,

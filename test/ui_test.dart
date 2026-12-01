@@ -481,8 +481,11 @@ void main() {
     await tester.tap(find.text('100 %'));
     await tester.pump();
     expect(find.text('3,76'), findsWidgets);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+    // Entraînement : onglet STATS
+    await tester.tap(find.byKey(const ValueKey('mp-tab-stats')));
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.scrollUntilVisible(find.text('COUNT UP'), 300,
+        scrollable: find.byType(Scrollable).last);
     expect(find.text('COUNT UP'), findsOneWidget);
     // Tableau des rangs, fermé par la croix
     await tester.tap(find.byKey(const ValueKey('rank-table')));
@@ -514,21 +517,21 @@ void main() {
         ],
       });
     }
-    await tester.pumpWidget(
-        app(PlayerStatsPage(id: p.key, name: p.name, color: kPlayerColors[1])));
+    await tester.pumpWidget(app(PlayerStatsPage(
+        id: p.key, name: p.name, color: kPlayerColors[1], tab: 3)));
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.scrollUntilVisible(
         find.text('HISTORIQUE DES PARTIES'), 300,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('avec Kyky, 1 invité · gagnée par Kyky'),
         findsWidgets);
     expect(find.text('CRICKET'), findsWidgets);
     // 30 d'abord, puis « voir plus »
     await tester.scrollUntilVisible(
         find.byKey(const ValueKey('history-more')), 600,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('avec Kyky').evaluate().length, 30);
     await tester.ensureVisible(find.byKey(const ValueKey('history-more')));
     await tester.pump();

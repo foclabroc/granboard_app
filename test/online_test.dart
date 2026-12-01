@@ -546,6 +546,13 @@ void main() {
     expect(find.textContaining('VU '), findsOneWidget);
     expect(find.text('TOUS (2)'), findsOneWidget);
     expect(find.text('EN LIGNE (1)'), findsOneWidget);
+    // les 3 filtres tiennent à côté de la recherche, sans passer dessous
+    final friendsBox =
+        tester.getRect(find.byKey(const ValueKey('people-friends')));
+    final searchBox =
+        tester.getRect(find.byKey(const ValueKey('people-search')));
+    expect(friendsBox.right, lessThanOrEqualTo(searchBox.left));
+    expect(friendsBox.width, greaterThan(40));
     // défi impossible hors ligne
     final id = OnlineService.instance.people
         .firstWhere((p) => p.name == 'Zoé')

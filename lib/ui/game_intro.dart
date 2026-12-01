@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../game/darts_game.dart';
 import '../game/match.dart';
 import '../game/practice.dart';
 import '../players.dart';
+import 'baked.dart';
 import 'dartboard.dart';
 import 'game_theme.dart';
 import 'theme.dart';
@@ -89,6 +91,32 @@ class GameIntro {
   }
 }
 
+/// Intro dessinée figée à plusieurs instants (presque invisible) pendant
+/// le chargement : effets préparés, la 1re vraie intro ne saccade pas
+/// (surtout sur la TV, en Skia).
+class GameIntroWarmup extends StatelessWidget {
+  const GameIntroWarmup({super.key});
+
+  static const _data = IntroData(
+    family: '01',
+    name: '501',
+    rules: 'DOUBLE OUT',
+    players: [
+      (id: 'guest-1', name: 'JOUEUR', color: Color(0xFFE8303A)),
+      (id: 'guest-2', name: 'JOUEUR', color: Color(0xFF2F7BFF)),
+    ],
+    col: Color(0xFFF2B705),
+    col2: Color(0xFFFFE08A),
+  );
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        for (final t in const [.15, .4, .7, .92])
+          Positioned.fill(
+              child: _IntroView(data: _data, onDone: () {}, still: t)),
+      ]);
+}
+
 /// Ce que montre l'intro.
 class IntroData {
   final String family;
@@ -136,7 +164,10 @@ class IntroData {
 class _IntroView extends StatefulWidget {
   final IntroData data;
   final VoidCallback onDone;
-  const _IntroView({required this.data, required this.onDone});
+
+  /// Image figée à cet instant (0-1), pour préparer les effets au démarrage.
+  final double? still;
+  const _IntroView({required this.data, required this.onDone, this.still});
 
   @override
   State<_IntroView> createState() => _IntroViewState();
@@ -144,15 +175,40 @@ class _IntroView extends StatefulWidget {
 
 class _IntroViewState extends State<_IntroView>
     with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: GameIntro.duration)
+  late final _c = AnimationController(
+      vsync: this, duration: GameIntro.duration, value: widget.still ?? 0)
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) widget.onDone();
-    })
-    ..forward();
+    });
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.still == null) _c.forward();
+  }
+
+  /// Textes cuits une seule fois en images (plus à chaque image).
+  _IntroText? _textCache;
+
+  _IntroText get _text => _textCache!;
+
+  late final Widget _static =
+      Baked(child: CustomPaint(painter: _StaticBgPainter(widget.data.col)));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_textCache != null) return;
+    // Pixels réels par unité de la zone 960 × 540 (mise à l'échelle comprise)
+    final mq = MediaQuery.of(context);
+    final fit = min(mq.size.width / 960, mq.size.height / 540);
+    _textCache = _IntroText(widget.data, max(1.0, mq.devicePixelRatio * fit));
+  }
 
   @override
   void dispose() {
     _c.dispose();
+    _textCache?.dispose();
     super.dispose();
   }
 
@@ -170,7 +226,9 @@ class _IntroViewState extends State<_IntroView>
             final t = _c.value * GameIntro.duration.inMilliseconds / 1000;
             final out = _eIn(_prog(t, 3.5, 4.0));
             return Stack(children: [
-              // fond plein écran (bandes) : déborde de la zone 16:9
+              // fond fixe (noir teinté + vignette) : dessiné une seule fois
+              Positioned.fill(child: _static),
+              // bandes plein écran : débordent de la zone 16:9
               Positioned.fill(
                   child:
                       CustomPaint(painter: _BgPainter(t, out, d.col, d.col2))),
@@ -182,10 +240,13 @@ class _IntroViewState extends State<_IntroView>
                     width: 960,
                     height: 540,
                     child: Stack(clipBehavior: Clip.none, children: [
-                      _bigBoard(t, out),
+                      // TV (affichage allégé) : pas de grande cible qui
+                      // tourne en transparence (calque plein écran à chaque
+                      // image, trop lourd pour les TV)
+                      if (!Perf.lite) _bigBoard(t, out),
                       Positioned.fill(
-                          child:
-                              CustomPaint(painter: _TitlePainter(t, out, d))),
+                          child: CustomPaint(
+                              painter: _TitlePainter(t, out, d, _text))),
                       ..._plates(t, out, d),
                     ]),
                   ),
@@ -206,17 +267,11 @@ class _IntroViewState extends State<_IntroView>
       top: 270 - r,
       width: r * 2,
       height: r * 2,
-      child: Opacity(
-        opacity: (.11 * _prog(t, 0, .7) * (1 - out)).clamp(0.0, 1.0),
-        child: Transform.rotate(
-          angle: -.3 + t * .06,
-          child: Transform.scale(
-            scale: 1 + out * .3,
-            child: RepaintBoundary(
-                child: DartboardPreview(
-                    skin: BoardSkin.current.value, size: r * 2)),
-          ),
-        ),
+      child: Baked(
+        opacity: .11 * _prog(t, 0, .7) * (1 - out),
+        angle: -.3 + t * .06,
+        scale: 1 + out * .3,
+        child: DartboardPreview(skin: BoardSkin.current.value, size: r * 2),
       ),
     );
   }
@@ -241,12 +296,14 @@ class _IntroViewState extends State<_IntroView>
           final q = _eOut(_prog(t, 1.2 + i * .12, 1.55 + i * .12));
           final p = ps[i];
           return Positioned(
-            left: x0 - 26 + (1 - q) * 360 + out * 400,
+            left: x0 - 26,
             top: top + i * (h + 8),
             width: w + 26,
             height: h,
-            child: Opacity(
-              opacity: (q * (1 - out)).clamp(0.0, 1.0),
+            // cartouche cuit une fois, seulement glissé / fondu
+            child: Baked(
+              opacity: q * (1 - out),
+              offset: Offset((1 - q) * 360 + out * 400, 0),
               child: Row(children: [
                 SizedBox(
                   width: 26,
@@ -331,16 +388,6 @@ class _BgPainter extends CustomPainter {
 
   @override
   void paint(Canvas c, Size s) {
-    final r = Offset.zero & s;
-    c.drawRect(r, Paint()..color = const Color(0xFF05060A));
-    c.drawRect(
-        r,
-        Paint()
-          ..shader = LinearGradient(
-            colors: [col.withValues(alpha: .22), Colors.transparent],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ).createShader(r));
     final k = s.height / 540;
     for (var i = 0; i < 5; i++) {
       final p = _eExpo(_prog(t, .05 + i * .05, .55 + i * .05));
@@ -357,7 +404,29 @@ class _BgPainter extends CustomPainter {
                 : col2.withValues(alpha: .5));
       c.restore();
     }
-    // vignette
+  }
+
+  @override
+  bool shouldRepaint(_BgPainter o) => o.t != t;
+}
+
+/// Fond fixe de l'intro : noir teinté + vignette (une seule fois).
+class _StaticBgPainter extends CustomPainter {
+  final Color col;
+  _StaticBgPainter(this.col);
+
+  @override
+  void paint(Canvas c, Size s) {
+    final r = Offset.zero & s;
+    c.drawRect(r, Paint()..color = const Color(0xFF05060A));
+    c.drawRect(
+        r,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [col.withValues(alpha: .22), Colors.transparent],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(r));
     c.drawRect(
         r,
         Paint()
@@ -368,23 +437,112 @@ class _BgPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BgPainter o) => o.t != t;
+  bool shouldRepaint(_StaticBgPainter o) => o.col != col;
+}
+
+/// Textes de l'intro cuits une fois en images (à la définition de
+/// l'écran) : chaque image de l'animation ne fait que les poser, avec leur
+/// opacité, sans mise en page ni flou.
+class _TextImage {
+  final ui.Image image;
+
+  /// Taille en unités de la zone 960 × 540, marge comprise.
+  final Size size;
+  _TextImage(this.image, this.size);
+
+  /// Dessine centré sur [o], avec une opacité.
+  void draw(Canvas c, Offset o, double alpha) {
+    if (alpha <= 0) return;
+    c.drawImageRect(
+        image,
+        Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+        Rect.fromCenter(center: o, width: size.width, height: size.height),
+        Paint()
+          ..color = Color.fromRGBO(255, 255, 255, alpha.clamp(0.0, 1.0))
+          ..filterQuality = FilterQuality.low);
+  }
+}
+
+class _IntroText {
+  final _TextImage family, title, line, go;
+  _IntroText._(this.family, this.title, this.line, this.go);
+
+  static TextPainter _tp(String s, TextStyle st) => TextPainter(
+      text: TextSpan(text: s, style: st), textDirection: TextDirection.ltr)
+    ..layout();
+
+  /// [paint] dessine dans une zone de [size] (unités 960 × 540).
+  static _TextImage _bake(
+      Size size, double ratio, void Function(Canvas) paint) {
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec);
+    c.scale(ratio);
+    paint(c);
+    final pic = rec.endRecording();
+    final img = pic.toImageSync((size.width * ratio).ceil().clamp(1, 4096),
+        (size.height * ratio).ceil().clamp(1, 4096));
+    pic.dispose();
+    return _TextImage(img, size);
+  }
+
+  static _TextImage _bakeText(TextPainter tp, double ratio, double pad,
+          {List<(TextPainter, Offset)> under = const []}) =>
+      _bake(Size(tp.width + pad * 2, tp.height + pad * 2), ratio, (c) {
+        for (final (p, o) in under) {
+          p.paint(c, Offset(pad, pad) + o);
+        }
+        tp.paint(c, Offset(pad, pad));
+      });
+
+  factory _IntroText(IntroData d, double ratio) {
+    const bw0 = _TitlePainter.bw0;
+    var px = 118.0;
+    var title = _tp(d.name, Tv.title(px, color: Colors.white));
+    if (title.width > bw0 * .86) {
+      px *= bw0 * .86 / title.width;
+      title = _tp(d.name, Tv.title(px, color: Colors.white));
+    }
+    final shadow = _tp(d.name, Tv.title(px, color: Colors.black));
+    final rules =
+        d.rules.length > 34 ? '${d.rules.substring(0, 33)}…' : d.rules;
+    final line = TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(children: [
+          TextSpan(
+              text: rules.isEmpty ? '' : '$rules  ·  ',
+              style: Tv.title(24, color: Colors.white)),
+          TextSpan(text: d.count, style: Tv.title(24, color: d.col)),
+        ]))
+      ..layout(maxWidth: bw0 - 20);
+    // Lueur de GAME ON : flou calculé une seule fois, dans l'image
+    final go = _tp(
+        'GAME ON !',
+        Tv.title(50, color: d.col)
+            .copyWith(shadows: [Shadow(color: d.col, blurRadius: 25)]));
+    return _IntroText._(
+      _bakeText(_tp(d.family, Tv.title(28, color: d.col2)), ratio, 4),
+      _bakeText(title, ratio, 8, under: [(shadow, const Offset(4, 4))]),
+      _bakeText(line, ratio, 4),
+      _bakeText(go, ratio, 40),
+    );
+  }
+
+  void dispose() {
+    for (final i in [family, title, line, go]) {
+      i.image.dispose();
+    }
+  }
 }
 
 /// Bandeau du jeu (gauche), règles + nombre de joueurs, reflet, GAME ON.
 class _TitlePainter extends CustomPainter {
   final double t, out;
   final IntroData d;
-  _TitlePainter(this.t, this.out, this.d);
+  final _IntroText text;
+  _TitlePainter(this.t, this.out, this.d, this.text);
 
   static const cx = 960 * .34, cy = 230.0, bw0 = 960 * .56;
 
-  TextPainter _tp(String s, TextStyle st) => TextPainter(
-      text: TextSpan(text: s, style: st), textDirection: TextDirection.ltr)
-    ..layout();
-
-  void _center(Canvas c, TextPainter p, Offset o) =>
-      p.paint(c, o - Offset(p.width / 2, p.height / 2));
 
   @override
   void paint(Canvas c, Size s) {
@@ -409,50 +567,20 @@ class _TitlePainter extends CustomPainter {
     // famille
     final f = _prog(t, .55, .8);
     if (f > 0) {
-      _center(
-          c,
-          _tp(d.family, Tv.title(28, color: d.col2.withValues(alpha: f * a))),
-          Offset(cx, cy - 92 - (1 - f) * 20));
+      text.family.draw(c, Offset(cx, cy - 92 - (1 - f) * 20), f * a);
     }
     // nom du jeu qui se dévoile de gauche à droite
     final tp = _eOut(_prog(t, .6, 1.1));
-    if (tp > 0) {
-      var px = 118.0;
-      var title = _tp(d.name, Tv.title(px, color: Colors.white));
-      if (title.width > bw0 * .86) {
-        px *= bw0 * .86 / title.width;
-        title = _tp(d.name, Tv.title(px, color: Colors.white));
-      }
-      final shadow = _tp(d.name, Tv.title(px, color: Colors.black));
+    if (tp > 0 && a > 0) {
       c.save();
       c.clipRect(Rect.fromLTWH(cx - bw0 / 2, cy - 70, bw0 * tp, 140));
-      if (a < 1) {
-        c.saveLayer(null, Paint()..color = Colors.white.withValues(alpha: a));
-      }
-      _center(c, shadow, const Offset(cx + 4, cy - 2));
-      _center(c, title, const Offset(cx, cy - 6));
-      if (a < 1) c.restore();
+      // l'ombre (décalée de 4, 4) est dans l'image, centrée sur le titre
+      text.title.draw(c, const Offset(cx, cy - 6), a);
       c.restore();
     }
     // règles · N JOUEURS
     final rp = _prog(t, 1.0, 1.4);
-    if (rp > 0) {
-      final rules =
-          d.rules.length > 34 ? '${d.rules.substring(0, 33)}…' : d.rules;
-      final line = TextPainter(
-          textDirection: TextDirection.ltr,
-          text: TextSpan(children: [
-            TextSpan(
-                text: rules.isEmpty ? '' : '$rules  ·  ',
-                style: Tv.title(24,
-                    color: Colors.white.withValues(alpha: rp * a))),
-            TextSpan(
-                text: d.count,
-                style: Tv.title(24, color: d.col.withValues(alpha: rp * a))),
-          ]))
-        ..layout(maxWidth: bw0 - 20);
-      _center(c, line, const Offset(cx, cy + 84));
-    }
+    if (rp > 0) text.line.draw(c, const Offset(cx, cy + 84), rp * a);
     // reflet qui balaie le bandeau
     final sw = _prog(t, 1.6, 2.2);
     if (sw > 0 && sw < 1) {
@@ -474,17 +602,12 @@ class _TitlePainter extends CustomPainter {
     }
     // GAME ON !
     final gp = _prog(t, 2.7, 3.0);
-    if (gp > 0) {
+    if (gp > 0 && a > 0) {
       final sc = _eBack(gp, 3);
       c.save();
       c.translate(cx, cy + 160);
       c.scale(sc, sc);
-      final go = _tp(
-          'GAME ON !',
-          Tv.title(50, color: d.col.withValues(alpha: a)).copyWith(shadows: [
-            Shadow(color: d.col.withValues(alpha: a), blurRadius: 25)
-          ]));
-      _center(c, go, Offset.zero);
+      text.go.draw(c, Offset.zero, a);
       c.restore();
     }
   }

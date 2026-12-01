@@ -42,8 +42,10 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(theme: Tv.theme(), home: const HomePage()));
     await frames(tester);
-    expect(find.text('2 JOUEURS · RÉGLAGES'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('tile-options')));
+    // la tuile Options est devenue Ma page, Options passe dans la barre
+    expect(find.text('MA PAGE'), findsOneWidget);
+    expect(find.text('FOC · PROGRESSION'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('bar-options')));
     await frames(tester);
     expect(find.byType(OptionsPage), findsOneWidget);
     expect(tester.widget<SetupBand>(find.byType(SetupBand)).title, 'Options');
@@ -70,7 +72,7 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(theme: Tv.theme(), home: const HomePage()));
     await frames(tester);
-    await tester.tap(find.byKey(const ValueKey('tile-options')));
+    await tester.tap(find.byKey(const ValueKey('bar-options')));
     await frames(tester);
     expect(RingAnim.current.value, RingAnim.fast);
     await tester.tap(find.byKey(const ValueKey('opt-ring')));

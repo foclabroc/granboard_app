@@ -156,7 +156,10 @@ class RatingBadge extends StatelessWidget {
 
 class PlayerDetailPage extends StatefulWidget {
   final PlayerProfile player;
-  const PlayerDetailPage({super.key, required this.player});
+
+  /// Onglet ouvert : stats, perso (personnaliser), games.
+  final String tab;
+  const PlayerDetailPage({super.key, required this.player, this.tab = 'stats'});
 
   @override
   State<PlayerDetailPage> createState() => _PlayerDetailPageState();
@@ -240,7 +243,7 @@ class _PlayerDetailPageState extends State<PlayerDetailPage> {
   }
 
   /// Onglet affiché à droite : stats | perso | games.
-  String _tab = 'stats';
+  late String _tab = widget.tab;
 
   @override
   Widget build(BuildContext context) {

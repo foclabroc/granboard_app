@@ -294,6 +294,22 @@ class Bot {
     }
 
     final ts = c.targets;
+    // Shanghai : viser un anneau qui manque (triple, puis double, puis simple)
+    if (c.variant == CricketVariant.shanghai) {
+      for (var t = 0; t < ts.length; t++) {
+        if (c.dead(t) || c.closedBy(side, t)) continue;
+        final got = c.ringsOf(side, t)!;
+        final n = ts[t].number;
+        if (n == 25) {
+          return got & 2 == 0
+              ? const DartHit(25, 2, Ring.innerBull)
+              : const DartHit(25, 1, Ring.outerBull);
+        }
+        if (got & 4 == 0) return DartHit(n, 3, Ring.triple);
+        if (got & 2 == 0) return DartHit(n, 2, Ring.double);
+        return DartHit(n, 1, Ring.singleInner);
+      }
+    }
     // d'abord fermer ses numéros (dans l'ordre), sauf ceux déjà morts
     for (var t = 0; t < ts.length; t++) {
       if (!c.dead(t) && !c.closedBy(side, t)) return hitOf(ts[t]);

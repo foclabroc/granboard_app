@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.6.38
+
+- **Ma page** (nouvelle tuile, à la place d'Options qui passe dans la barre du haut à la place du profil) : suivi détaillé de n'importe quel joueur en 4 onglets. **Progression** (rangs, courbes partie après partie avec moyenne glissante, records, mois par mois), **Stats** avancées (9 premières fléchettes, doubles de fin, 60+ / 100+ / 140+ / 180, busts, marques par manche au Cricket…), **Cible** (carte de chaleur des segments touchés, anneaux, zones les plus touchées), **Parties** (historique par jeu, détail manche par manche de chaque partie). Filtres par période et par jeu. Chaque fléchette est désormais gardée au serveur (SQL `2026-12-01_ma_page.sql`).
+- **Nouveau Cricket : Cricket Shanghai** : pour fermer un numéro, il faut toucher son simple, son double et son triple (bull : 25 et 50), dans l'ordre qu'on veut. Les lettres S · D · T s'allument au fur et à mesure ; une fois fermé, le numéro rapporte des points comme au Cricket.
+- **Nouveau jeu Party : Cross** : traverser la cible d'un bord à l'autre, case après case (double, grand simple, triple, petit simple, 25, bull, 25, puis le numéro d'en face jusqu'à son double). Traversée horizontale (11 → 6), verticale (20 → 3) ou au hasard. Le premier arrivé gagne ; en solo, record en nombre de fléchettes.
+- **TV bien plus fluide** :
+  - **dessin en 720p par défaut** sur Android TV : l'appli est dessinée en 1280 × 720 (2,25 fois moins de pixels) puis agrandie à tout l'écran ; même mise en page qu'avant. Interrupteur « Dessin en 720p » dans la fenêtre TV du téléphone (coupé = pleine définition, l'écran redémarre).
+  - **effets cuits une seule fois en images** puis seulement déplacés / agrandis / fondus : intro GAME ON (textes, cartouches des joueurs, fond, grande cible), bandeau « AU TOUR DE », 180 / BUST… Les ombres et lueurs floues sont calculées une fois au lieu de chaque image.
+  - l'intro est préparée pendant l'écran de chargement.
+- **Ma page** : bouton PERSONNALISER (photo, couleur, son, cible, prononciation) pour les comptes du téléphone.
+- **En ligne** : les filtres TOUS / EN LIGNE / AMIS tiennent tous à côté de la recherche (AMIS passait dessous).
+
 ## v0.6.37
 
 - **01 : historique** : le tour en cours apparaît en dernière ligne (reste de départ non barré + points du tour), la chaîne se lit jusqu'au grand nombre.

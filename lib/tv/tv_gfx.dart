@@ -16,6 +16,9 @@ class TvGfx {
   /// 0.6.23 ; l'ancienne clé tv_engine n'est plus lue).
   static const kEngine = 'tv_render';
   static const kVideo = 'tv_video';
+
+  /// Définition du dessin : 720 (défaut, agrandi par la TV) | full.
+  static const kRes = 'tv_res';
   static const kHwFail = 'tv_video_hwfail';
 
   /// Vrai sur une Android TV (posé par main.dart) ; rien ne se passe sinon.
@@ -30,6 +33,9 @@ class TvGfx {
   /// Taille de l'écran en pixels, telle que l'appli la dessine.
   static String size = '';
 
+  /// Définition qui tourne : 720 | full.
+  static String res = '720';
+
   /// Choix du téléphone : auto (matériel, logiciel après un échec) | sw.
   static String video = 'auto';
 
@@ -40,6 +46,15 @@ class TvGfx {
 
   static bool _restarting = false;
 
+  /// Tests : état remis à zéro.
+  static void debugReset() {
+    _restarting = false;
+    engine = 'skia';
+    video = 'auto';
+    res = '720';
+    hwFailed = false;
+  }
+
   /// Au démarrage de l'écran TV : état gardé, décodeur posé avant toute
   /// vidéo.
   static Future<void> load() async {
@@ -49,6 +64,7 @@ class TvGfx {
       engine = '${info?['engine'] ?? 'skia'}';
       display = '${info?['display'] ?? ''}';
       size = '${info?['size'] ?? ''}';
+      res = info?['res'] == 'full' ? 'full' : '720';
       final p = await SharedPreferences.getInstance();
       video = p.getString(kVideo) ?? 'auto';
       hwFailed = p.getBool(kHwFail) ?? false;
@@ -80,12 +96,27 @@ class TvGfx {
       await p.setBool(kHwFail, false);
       await _pushVideo();
     }
+    // Moteur et définition : lus au lancement, donc redémarrage
+    var restart = false;
     final r = gfx['render'];
-    if (r is! String) return;
-    final e = r == 'impeller' ? 'impeller' : 'skia';
-    if (e != engine && !_restarting) {
+    if (r is String) {
+      final e = r == 'impeller' ? 'impeller' : 'skia';
+      if (e != engine) {
+        await p.setString(kEngine, e);
+        restart = true;
+      }
+    }
+    // Téléphones d'avant la 0.6.38 : pas de « res », 720p gardé
+    final rs = gfx['res'];
+    if (rs is String) {
+      final want = rs == 'full' ? 'full' : '720';
+      if (want != res) {
+        await p.setString(kRes, want);
+        restart = true;
+      }
+    }
+    if (restart && !_restarting) {
       _restarting = true;
-      await p.setString(kEngine, e);
       try {
         await _ch.invokeMethod('restart');
       } catch (_) {
@@ -110,6 +141,7 @@ class TvGfx {
   static String get label => enabled
       ? [
           engine == 'skia' ? 'SKIA' : 'IMPELLER',
+          res == 'full' ? 'PLEINE DÉFINITION' : '720P',
           softwareVideo ? 'VIDÉO LOGICIELLE' : 'VIDÉO MATÉRIELLE',
           if (display.isNotEmpty) display.toUpperCase() else if (size.isNotEmpty) size,
         ].join(' · ')

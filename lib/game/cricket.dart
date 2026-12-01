@@ -22,6 +22,7 @@ enum CricketVariant {
   noScore,
   tripleOnly,
   mickeyMouse,
+  shanghai,
 }
 
 extension CricketVariantInfo on CricketVariant {
@@ -34,6 +35,7 @@ extension CricketVariantInfo on CricketVariant {
         CricketVariant.noScore => 'No Score',
         CricketVariant.tripleOnly => 'Triple Only',
         CricketVariant.mickeyMouse => 'Mickey Mouse',
+        CricketVariant.shanghai => 'Cricket Shanghai',
       };
 
   String get help => switch (this) {
@@ -60,6 +62,10 @@ extension CricketVariantInfo on CricketVariant {
         CricketVariant.mickeyMouse =>
           '20 à 12, puis Doubles, Triples et Bull. N\'importe quel double '
               'ou triple marque sur « D » ou « T » quand son numéro ne sert plus.',
+        CricketVariant.shanghai =>
+          '20 à 15 et Bull. Pour fermer un numéro, touche son simple, son '
+              'double et son triple, dans l\'ordre que tu veux (Bull : 25 et '
+              '50). Ensuite il rapporte des points comme au Cricket.',
       };
 
   bool get cutThroat =>
@@ -190,6 +196,7 @@ class CricketGame implements DartsGame {
   late List<CricketTarget> targets;
   late List<int> _sides; // équipes (ou index des joueurs)
   late Map<int, List<int>> _marks; // côté → marques par cible (0 à 3)
+  late Map<int, List<int>> _rings; // Shanghai : côté → S/D/T touchés (bits)
   late Map<int, int> _score;
   late List<CricketPlayerStats> _stats;
   late List<CricketTurn> _turns;
@@ -305,6 +312,10 @@ class CricketGame implements DartsGame {
 
   bool closedBy(int side, int target) => _marks[side]![target] >= 3;
 
+  /// Shanghai : S (1), D (2), T (4) touchés sur la cible ; null sinon.
+  int? ringsOf(int side, int target) =>
+      variant == CricketVariant.shanghai ? _rings[side]![target] : null;
+
   /// Fermé par tout le monde : ne rapporte plus rien.
   bool dead(int target) => _sides.every((s) => closedBy(s, target));
 
@@ -358,6 +369,7 @@ class CricketGame implements DartsGame {
         : List.generate(players.length, (i) => i);
     targets = _initialTargets();
     _marks = {for (final s in _sides) s: List.filled(targets.length, 0)};
+    _rings = {for (final s in _sides) s: List.filled(targets.length, 0)};
     _score = {for (final s in _sides) s: 0};
     _stats = [for (final _ in players) CricketPlayerStats()];
     _current = 0;
@@ -451,6 +463,9 @@ class CricketGame implements DartsGame {
         m = 1;
       }
     }
+    if (variant == CricketVariant.shanghai && slot >= 0) {
+      return _shanghaiDart(t, hit, slot);
+    }
     if (slot < 0 || m == 0) {
       t.darts.add(CricketDart(hit));
       return true;
@@ -493,6 +508,56 @@ class CricketGame implements DartsGame {
     st.points += points;
     t.darts.add(
         CricketDart(hit, marks: counted, points: points, revealed: revealed));
+    _checkWin();
+    if (finished) _closeTurn(t);
+    return true;
+  }
+
+  /// Shanghai : bit de l'anneau touché (S 1, D 2, T 4 ; bull : 25 = 1, 50 = 2).
+  static int ringBit(DartHit h) => switch (h.ring) {
+        Ring.double || Ring.innerBull => 2,
+        Ring.triple => 4,
+        _ => 1,
+      };
+
+  /// Shanghai : fermé quand S, D et T (bull : 25 et 50) sont touchés.
+  bool _shanghaiDart(CricketTurn t, DartHit hit, int slot) {
+    final side = sideOf(_current);
+    final st = _stats[_current];
+    final bull = targets[slot].number == 25;
+    final full = bull ? 3 : 7;
+    final rings = _rings[side]!;
+    if (closedBy(side, slot)) {
+      // Fermé : chaque fléchette rapporte ses points (comme au Cricket)
+      final open = [
+        for (final s in _sides)
+          if (s != side && !closedBy(s, slot)) s
+      ];
+      var points = 0, counted = 0;
+      if (open.isNotEmpty || _sides.length == 1) {
+        points = hit.score;
+        counted = bull ? (hit.ring == Ring.innerBull ? 2 : 1) : hit.multiplier;
+        _score[side] = _score[side]! + points;
+      }
+      st.marks += counted;
+      st.points += points;
+      t.darts.add(CricketDart(hit, marks: counted, points: points));
+      _checkWin();
+      if (finished) _closeTurn(t);
+      return true;
+    }
+    final bit = ringBit(hit);
+    if (rings[slot] & bit != 0) {
+      // Anneau déjà touché : rien de plus
+      t.darts.add(CricketDart(hit));
+      return true;
+    }
+    rings[slot] |= bit;
+    final got = rings[slot];
+    _marks[side]![slot] =
+        got == full ? 3 : (got & 1) + (got >> 1 & 1) + (got >> 2 & 1);
+    st.marks++;
+    t.darts.add(CricketDart(hit, marks: 1));
     _checkWin();
     if (finished) _closeTurn(t);
     return true;

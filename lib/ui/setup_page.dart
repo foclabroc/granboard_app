@@ -1104,7 +1104,8 @@ class _SetupPageState extends State<SetupPage> {
               label: i.goalLabel,
               value: _pGoal ?? i.defaultGoal!,
               values: i.goals!,
-              text: (n) => n == 0 ? 'En 10 manches' : '$n',
+              text: (n) =>
+                  i.goalNames?[n] ?? (n == 0 ? 'En 10 manches' : '$n'),
               onChanged: (v) => setState(() => _pGoal = v)),
         if (i.rounds != null)
           SetupPick<int>(

@@ -276,6 +276,105 @@ class FakeServer {
         }
         games[g['cid'] as String] = g;
         return games.length;
+      case 'gb_game_extra':
+        final me = _auth(b['p_token']);
+        final g = games[b['p_cid']];
+        if (g == null) return false;
+        for (final p in g['players'] as List) {
+          if (sessions[(p as Map)['token']] == me) {
+            p['throws'] = '${b['p_throws']}'.isEmpty ? null : b['p_throws'];
+            p['adv'] = b['p_adv'];
+            return true;
+          }
+        }
+        return false;
+      case 'gb_mypage':
+        final id = b['p_id'] as int;
+        final kind = b['p_kind'] as String?;
+        final totals = <String, Map<String, num>>{};
+        final adv = <String, Map<String, num>>{};
+        final zones = <String, int>{};
+        final series = <Map<String, dynamic>>[];
+        final all = games.values.toList();
+        for (var i = 0; i < all.length; i++) {
+          final g = all[i];
+          final k = '${g['kind'] ?? 'x01'}';
+          if (kind != null && k != kind) continue;
+          for (final p in g['players'] as List) {
+            final m = p as Map;
+            if (sessions[m['token']] != id) continue;
+            num v(String key) => (m[key] as num?) ?? 0;
+            final t = totals.putIfAbsent(k, () => {});
+            void add(String key, num x) => t[key] = (t[key] ?? 0) + x;
+            add('games', 1);
+            add('wins', m['won'] == true ? 1 : 0);
+            add('darts', v('darts'));
+            add('points', v('points'));
+            add('marks', v('marks'));
+            add('n100', v('n100'));
+            add('n180', v('n180'));
+            add('tracked', m['throws'] != null ? 1 : 0);
+            if (m['adv'] is Map) {
+              final a = adv.putIfAbsent(k, () => {});
+              (m['adv'] as Map).forEach((key, x) =>
+                  a['$key'] = (a['$key'] ?? 0) + (x as num));
+            }
+            for (final z in RegExp(r'(m|b|B|[oidt][0-9]{1,2})')
+                .allMatches('${m['throws'] ?? ''}')) {
+              zones[z[1]!] = (zones[z[1]!] ?? 0) + 1;
+            }
+            final d = v('darts');
+            series.add({
+              'd': DateTime.utc(2026, 11, 14, 10)
+                  .add(Duration(minutes: i))
+                  .toIso8601String(),
+              'k': k,
+              'm': g['mode'],
+              'v': g['variant'],
+              'w': m['won'] == true,
+              'avg': d > 0 ? v('points') * 3 / d : null,
+              'mpr': d > 0 ? v('marks') * 3 / d : null,
+              'co': m['checkout'],
+              'darts': d,
+            });
+          }
+        }
+        return {
+          'id': id,
+          'pseudo': accounts[id]?['pseudo'] ?? '?',
+          'color': accounts[id]?['color'] ?? 0,
+          'totals': totals,
+          'adv': adv,
+          'zones': zones,
+          'series': series,
+        };
+      case 'gb_game_detail':
+        final gid = b['p_gid'] as int;
+        final all = games.values.toList();
+        if (gid < 1 || gid > all.length) return null;
+        final g = all[gid - 1];
+        return {
+          'gid': gid,
+          'date': DateTime.utc(2026, 11, 14, 10).toIso8601String(),
+          'kind': g['kind'] ?? 'x01',
+          'mode': g['mode'] ?? '501',
+          'variant': g['variant'],
+          'start': g['start'] ?? 0,
+          'n': g['n'] ?? 1,
+          'online': g['link'] != null,
+          'players': [
+            for (final p in g['players'] as List)
+              {
+                'id': sessions[(p as Map)['token']],
+                'pseudo': accounts[sessions[p['token']]]?['pseudo'] ?? '?',
+                'color': 0,
+                ...{
+                  for (final e in p.entries)
+                    if (e.key != 'token') '${e.key}': e.value
+                },
+              }
+          ],
+        };
       case 'gb_on_link':
         final me = _auth(b['p_token']);
         final link = '${b['p_link']}';
@@ -299,6 +398,8 @@ class FakeServer {
           final date = DateTime.utc(2026, 11, 14, 10).add(Duration(minutes: i));
           if (before != null && !date.isBefore(before)) continue;
           out.add({
+            'gid': i + 1,
+            'tracked': me['throws'] != null,
             'date': date.toIso8601String(),
             'kind': g['kind'] ?? 'x01',
             'mode': g['mode'] ?? '501',

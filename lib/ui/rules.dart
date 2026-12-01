@@ -149,6 +149,18 @@ String _variantRules(CricketVariant v) => switch (v) {
           '- Une fois D ou T fermés, ces doubles / triples rapportent leur '
               'valeur en points.',
         ].join('\n'),
+      CricketVariant.shanghai => [
+          '# SHANGHAI',
+          '- Fini le triple 20 qui ferme tout d\'un coup : il faut aussi aller '
+              'chercher le double et le simple.',
+          '- Les lettres S · D · T s\'allument au fur et à mesure sous chaque '
+              'numéro.',
+          '- Un anneau déjà touché ne compte plus tant que le numéro n\'est '
+              'pas fermé.',
+          '- Une fois fermé, chaque fléchette sur ce numéro rapporte sa valeur '
+              '(simple, double ou triple ; bull 25 ou 50), tant qu\'un '
+              'adversaire ne l\'a pas fermé.',
+        ].join('\n'),
     };
 
 /// Règles du Cricket selon les réglages.
@@ -171,9 +183,15 @@ String cricketRules(CricketSettings s) {
             ? 'Fermer tous les numéros ($targets) en ayant le plus petit score.'
             : 'Fermer tous les numéros ($targets) en ayant le plus gros score.',
     '# MARQUES',
-    _marks,
-    '- 3 marques ferment un numéro pour toi. Les autres numéros ne comptent '
-        'pas.',
+    if (v == CricketVariant.shanghai) ...[
+      '- Pour fermer un numéro, touche son SIMPLE, son DOUBLE et son TRIPLE, '
+          'dans l\'ordre que tu veux. Le bull : 25 et 50.',
+      '- Les autres numéros ne comptent pas.',
+    ] else ...[
+      _marks,
+      '- 3 marques ferment un numéro pour toi. Les autres numéros ne comptent '
+          'pas.',
+    ],
     '- Un numéro fermé par tout le monde est MORT (barré) : plus rien à y '
         'faire.',
     if (v.scoring) ...[
@@ -181,7 +199,8 @@ String cricketRules(CricketSettings s) {
       '- Les marques en plus sur un numéro que tu as fermé rapportent sa '
           'valeur à chaque fois (bull = 25), tant qu\'au moins un adversaire '
           'ne l\'a pas fermé.',
-      '- Exemple : 20 fermé, triple 20 = 60 points.',
+      if (v != CricketVariant.shanghai)
+        '- Exemple : 20 fermé, triple 20 = 60 points.',
       if (!v.cutThroat)
         '- Fermer vite les numéros où l\'adversaire marque l\'empêche de '
             'continuer.',
@@ -743,6 +762,24 @@ String practiceRules(PracticeSettings s) {
         '- 1 point par zone peinte, quelle que soit sa taille : un petit '
             'triple vaut autant qu\'un gros simple.',
         '- Égalité : les joueurs à égalité gagnent ensemble.',
+      ],
+    PracticeKind.cross => [
+        '# BUT',
+        'Traverser la cible d\'un bord à l\'autre, case après case, le '
+            'premier (ou en solo : avec le moins de fléchettes possible).',
+        '# LA TRAVERSÉE',
+        '- ${crossPath(s).map(crossLabel).join(' → ')}',
+        '- GRAND simple = la grande partie du numéro (entre le triple et le '
+            'double), PETIT simple = celle entre le bull et le triple.',
+        '- Traversée au choix : horizontale (11 → 6), verticale (20 → 3) ou '
+            'au hasard parmi les 10 diamètres de la cible.',
+        '# AVANCER',
+        '- Seule la case suivante compte : une fléchette à côté ne fait rien.',
+        '- Tu peux avancer de plusieurs cases dans le même tour.',
+        '# FIN',
+        '- Le premier qui arrive de l\'autre côté gagne tout de suite.',
+        '- En solo, ton score est ton nombre de fléchettes : bats ton record.',
+        '- Au bout de 40 manches, le plus avancé gagne.',
       ],
     PracticeKind.grandPrix => [
         '# BUT',

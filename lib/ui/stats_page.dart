@@ -4,17 +4,23 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../game/practice.dart';
+import '../game/throws.dart';
 import '../players.dart';
 import '../rank.dart';
 import '../server.dart';
 import 'theme.dart';
+import 'players_page.dart' show PlayerDetailPage, RatingBadge;
 import 'widgets.dart';
+import 'game_detail_page.dart';
+import 'heat_board.dart';
+
+part 'my_page_parts.dart';
 
 /// Couleurs de la page (comme GranBoard) : PPR rose, MPR vert.
 const _ppr = Color(0xFFFF3D7F);
 const _mpr = Color(0xFF19D36B);
 
-/// Ouvre la page de stats et de rang d'un joueur (n'importe lequel).
+/// Ouvre « Ma page » d'un joueur (n'importe lequel).
 Future<void> openPlayerStats(BuildContext context,
         {required String id, required String name, required Color color}) =>
     Navigator.push(
@@ -22,15 +28,20 @@ Future<void> openPlayerStats(BuildContext context,
         MaterialPageRoute(
             builder: (_) => PlayerStatsPage(id: id, name: name, color: color)));
 
-/// Stats et rang façon GranBoard : 01 / général / Cricket sur les 30
-/// dernières parties (80 % ou 100 %), rang suivant, courbe PPR / MPR,
-/// entraînement, tableau des rangs.
+/// Ma page : progression (rangs façon GranBoard, courbes, mois, records),
+/// stats avancées, cible (segments touchés), historique des parties avec
+/// le détail tour par tour. N'importe quel joueur.
 class PlayerStatsPage extends StatefulWidget {
   final String id;
   final String name;
   final Color color;
+  final int tab;
   const PlayerStatsPage(
-      {super.key, required this.id, required this.name, required this.color});
+      {super.key,
+      required this.id,
+      required this.name,
+      required this.color,
+      this.tab = 0});
 
   @override
   State<PlayerStatsPage> createState() => _PlayerStatsPageState();
@@ -40,6 +51,17 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
   Map<String, dynamic>? _data;
   String? _error;
   bool _all = false; // false = 80 %, true = 100 %
+
+  late String _id = widget.id;
+  late String _name = widget.name;
+  late Color _color = widget.color;
+  late int _tab = widget.tab;
+
+  // ─── Ma page (gb_mypage) ───
+  Map<String, dynamic>? _mp;
+  bool _mpLoading = false;
+  String? _kind; // null = tous les jeux
+  int? _days; // null = depuis toujours
 
   @override
   void initState() {
@@ -51,18 +73,20 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
   List<Map<String, dynamic>> _games = const [];
   bool _moreGames = false;
   bool _loadingGames = false;
+  String? _histKind;
   static const _page = 30;
 
   Future<void> _loadGames({bool more = false}) async {
     if (_loadingGames) return;
     setState(() => _loadingGames = true);
+    final id = _id;
     try {
       final before = more && _games.isNotEmpty
           ? DateTime.tryParse('${_games.last['date']}')
           : null;
-      final r = await GbServer.history(int.parse(widget.id),
-          before: before, limit: _page);
-      if (!mounted) return;
+      final r =
+          await GbServer.history(int.parse(id), before: before, limit: _page);
+      if (!mounted || id != _id) return;
       setState(() {
         _games = more ? [..._games, ...r] : r;
         _moreGames = r.length == _page;
@@ -73,12 +97,28 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
     }
   }
 
+  Future<void> _loadMine() async {
+    final id = _id;
+    setState(() => _mpLoading = true);
+    try {
+      final r = await GbServer.myPage(int.parse(id), kind: _kind, days: _days);
+      if (mounted && id == _id) setState(() => _mp = r);
+    } catch (_) {
+      // Serveur pas encore à jour (SQL de la v0.6.38) : la page reste
+      // utilisable avec les rangs et l'historique
+    } finally {
+      if (mounted) setState(() => _mpLoading = false);
+    }
+  }
+
   Future<void> _load() async {
     setState(() => _error = null);
     _loadGames();
+    _loadMine();
+    final id = _id;
     try {
-      final d = await GbServer.stats(int.parse(widget.id));
-      if (mounted) setState(() => _data = d);
+      final d = await GbServer.stats(int.parse(id));
+      if (mounted && id == _id) setState(() => _data = d);
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -86,43 +126,79 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
     }
   }
 
+  /// Un autre compte du téléphone.
+  void _switchTo(PlayerProfile p) {
+    if (p.key == _id) return;
+    setState(() {
+      _id = p.key;
+      _name = p.name;
+      _color = PlayerStore.instance.colorOf(p.key);
+      _data = null;
+      _mp = null;
+      _games = const [];
+    });
+    _load();
+  }
+
+  void _setFilter(
+      {String? kind, int? days, bool keepKind = true, bool keepDays = true}) {
+    setState(() {
+      if (!keepKind) _kind = kind;
+      if (!keepDays) _days = days;
+    });
+    _loadMine();
+  }
+
   Grade get _grade => Grade.fromJson(
       (_data?[_all ? 'g100' : 'g80'] as Map?)?.cast<String, dynamic>());
-
-  List<double> _series(String k) => [
-        for (final p in (_data?[k] as List? ?? const []))
-          ((p as Map)['v'] as num).toDouble()
-      ];
 
   @override
   Widget build(BuildContext context) {
     final d = _data;
+    final mine = PlayerStore.instance.players;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 50,
         title: Row(
           children: [
-            PlayerAvatar(
-                id: widget.id,
-                name: widget.name,
-                color: widget.color,
-                size: 34),
+            PlayerAvatar(id: _id, name: _name, color: _color, size: 34),
             const SizedBox(width: 10),
             Flexible(
-              child: Text(widget.name.toUpperCase(),
+              child: Text(_name.toUpperCase(),
                   overflow: TextOverflow.ellipsis, style: Tv.title(24)),
             ),
+            const SizedBox(width: 8),
+            Text('· MA PAGE', style: Tv.title(16, color: Tv.gold)),
           ],
         ),
         actions: [
-          TextButton.icon(
+          if (mine.length > 1 && mine.any((p) => p.key == _id))
+            PopupMenuButton<PlayerProfile>(
+              key: const ValueKey('mp-switch'),
+              tooltip: 'Autre joueur',
+              icon: const Icon(Icons.swap_horiz),
+              onSelected: _switchTo,
+              itemBuilder: (_) => [
+                for (final p in mine)
+                  PopupMenuItem(
+                    key: ValueKey('mp-switch-${p.key}'),
+                    value: p,
+                    child: Row(children: [
+                      PlayerAvatar.of(p, size: 24),
+                      const SizedBox(width: 8),
+                      Text(p.name.toUpperCase(), style: Tv.title(15)),
+                    ]),
+                  ),
+              ],
+            ),
+          IconButton(
             key: const ValueKey('rank-table'),
+            tooltip: 'Tableau des rangs',
             onPressed: () => showRankTable(context, _grade.rating),
             icon: const Icon(Icons.table_rows_outlined),
-            label: const Text('TABLEAU DES RANGS'),
           ),
-          const SizedBox(width: 8),
           const HomeButton(),
+          const SizedBox(width: 6),
         ],
       ),
       body: d == null
@@ -138,18 +214,118 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
                             onPressed: _load, child: const Text('RÉESSAYER')),
                       ],
                     ))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _rankRow(),
-                const SizedBox(height: 10),
-                _chart(),
-                const SizedBox(height: 10),
-                _practice(),
-                const SizedBox(height: 10),
-                _history(),
+                _rail(),
+                Expanded(child: _content()),
               ],
             ),
+    );
+  }
+
+  static const _tabs = [
+    (Icons.trending_up, 'PROGRESSION', 'prog'),
+    (Icons.insights, 'STATS', 'stats'),
+    (Icons.track_changes, 'CIBLE', 'board'),
+    (Icons.history, 'PARTIES', 'games'),
+  ];
+
+  Widget _rail() => Container(
+        width: 150,
+        margin: const EdgeInsets.fromLTRB(10, 4, 0, 10),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_grade.rating != null) ...[
+                Center(child: RatingBadge(rating: _grade.rating!, big: true)),
+                const SizedBox(height: 8),
+              ],
+              for (var i = 0; i < _tabs.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Material(
+                    color: _tab == i
+                        ? Tv.gold
+                        : Colors.black.withValues(alpha: 0.35),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(color: _tab == i ? Tv.gold : Tv.line)),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: ValueKey('mp-tab-${_tabs[i].$3}'),
+                      onTap: () => setState(() => _tab = i),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 9),
+                        child: Row(children: [
+                          Icon(_tabs[i].$1,
+                              size: 20,
+                              color: _tab == i ? Colors.black : Tv.text),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(_tabs[i].$2,
+                                  style: Tv.title(16,
+                                      color: _tab == i
+                                          ? Colors.black
+                                          : Colors.white)),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              // Compte du téléphone : photo, couleur, son, cible, prononciation
+              if (_mineProfile != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('mp-customize'),
+                    style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 10)),
+                    onPressed: () async {
+                      await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => PlayerDetailPage(
+                                  player: _mineProfile!, tab: 'perso')));
+                      if (!mounted) return;
+                      final p = _mineProfile;
+                      if (p != null) {
+                        setState(() {
+                          _name = p.name;
+                          _color = PlayerStore.instance.colorOf(p.key);
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.palette_outlined, size: 18),
+                    label: const FittedBox(child: Text('PERSONNALISER')),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+
+  PlayerProfile? get _mineProfile =>
+      PlayerStore.instance.players.where((p) => p.key == _id).firstOrNull;
+
+  Widget _content() {
+    final children = switch (_tab) {
+      0 => _progression(),
+      1 => _statsTab(),
+      2 => _boardTab(),
+      _ => _gamesTab(),
+    };
+    return ListView(
+      key: ValueKey('mp-pane-${_tabs[_tab].$3}'),
+      padding: const EdgeInsets.fromLTRB(10, 4, 12, 16),
+      children: children,
     );
   }
 
@@ -158,7 +334,7 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
   Widget _rankRow() {
     final g = _grade;
     return SizedBox(
-      height: 196,
+      height: 212,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -192,60 +368,84 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
   Widget _overall(Grade g) {
     final r = g.rating;
     final next = r == null ? null : nextRank(r);
+    // Tout tient dans la carte, quitte à réduire (écran étroit)
     return _Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('MOYENNE DES 30 DERNIÈRES PARTIES',
-                    maxLines: 2, style: Tv.label(11)),
-              ),
-              SegmentedButton<bool>(
-                key: const ValueKey('stats-pct'),
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: const EdgeInsets.symmetric(horizontal: 6)),
-                segments: const [
-                  ButtonSegment(value: false, label: Text('80 %')),
-                  ButtonSegment(value: true, label: Text('100 %')),
-                ],
-                selected: {_all},
-                onSelectionChanged: (v) => setState(() => _all = v.first),
-              ),
-            ],
-          ),
-          const Spacer(),
-          if (r == null)
-            Text('Pas encore de partie de 01 ou de Cricket',
-                style: Tv.title(16, color: Tv.muted))
-          else if (next == null)
-            Text('RANG MAXIMUM', style: Tv.title(22, color: rankOf(r).color))
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+      child: LayoutBuilder(
+        builder: (context, box) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: box.maxWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text('REQUIS POUR LE RANG SUIVANT',
-                      style: Tv.label(12, color: Tv.text)),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('30 DERNIÈRES PARTIES',
+                          maxLines: 2, style: Tv.label(10)),
+                    ),
+                    Row(
+                      key: const ValueKey('stats-pct'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final (v, t) in const [
+                          (false, '80 %'),
+                          (true, '100 %')
+                        ])
+                          GestureDetector(
+                            onTap: () => setState(() => _all = v),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: _all == v ? Tv.gold : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Tv.gold),
+                              ),
+                              child: Text(t,
+                                  style: Tv.title(12,
+                                      color:
+                                          _all == v ? Colors.black : Tv.text)),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-                Text((next.from - r).clamp(0, 20).toDouble().fr(2),
-                    style: Tv.title(30)),
-                const SizedBox(width: 8),
-                Text(next.label, style: Tv.title(22, color: next.color)),
+                const SizedBox(height: 14),
+                if (r == null)
+                  Text('Pas encore de partie de 01 ou de Cricket',
+                      style: Tv.title(16, color: Tv.muted))
+                else if (next == null)
+                  Text('RANG MAXIMUM',
+                      style: Tv.title(22, color: rankOf(r).color))
+                else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Text('REQUIS POUR LE RANG SUIVANT',
+                            style: Tv.label(12, color: Tv.text)),
+                      ),
+                      Text((next.from - r).clamp(0, 20).toDouble().fr(2),
+                          style: Tv.title(30)),
+                      const SizedBox(width: 8),
+                      Text(next.label, style: Tv.title(22, color: next.color)),
+                    ],
+                  ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(child: _bar('PPR', g.ppr?.fr(2), _ppr)),
+                    Expanded(child: _bar('MPR', g.mpr?.fr(2), _mpr)),
+                  ],
+                ),
               ],
             ),
-          const Spacer(),
-          Row(
-            children: [
-              Expanded(child: _bar('PPR', g.ppr?.fr(2), _ppr)),
-              Expanded(child: _bar('MPR', g.mpr?.fr(2), _mpr)),
-            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -267,54 +467,6 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
             ),
           ],
         ),
-      );
-
-  // ─── Courbe ───
-
-  Widget _chart() {
-    final s01 = _series('s01');
-    final scr = _series('scr');
-    return _Card(
-      child: SizedBox(
-        height: 210,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: TvSection('30 dernières parties',
-                      padding: EdgeInsets.zero),
-                ),
-                _legend('PPR (01)', _ppr),
-                const SizedBox(width: 14),
-                _legend('MPR (CRICKET)', _mpr),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: s01.isEmpty && scr.isEmpty
-                  ? Center(
-                      child: Text('Aucune partie de 01 ou de Cricket',
-                          style: Tv.label(13)))
-                  : CustomPaint(
-                      key: const ValueKey('stats-chart'),
-                      size: Size.infinite,
-                      painter: _ChartPainter(s01, scr),
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _legend(String t, Color c) => Row(
-        children: [
-          Container(width: 14, height: 4, color: c),
-          const SizedBox(width: 5),
-          Text(t, style: Tv.label(11, color: c)),
-        ],
       );
 
   // ─── Entraînement ───
@@ -386,7 +538,8 @@ extension on _PlayerStatsPageState {
                   _loadingGames ? 'Chargement…' : 'Aucune partie enregistrée',
                   style: Tv.label(13, color: Tv.text)),
             ),
-          for (final g in _games) _gameRow(g),
+          for (final g in _games)
+            if (_histKind == null || g['kind'] == _histKind) _gameRow(g),
           if (_moreGames)
             Center(
               child: TextButton(
@@ -437,7 +590,9 @@ extension on _PlayerStatsPageState {
                 ?.name ??
             '${g['mode']}'
         : '${g['mode']}';
-    return Container(
+    final gid = (g['gid'] as num?)?.toInt();
+    final tracked = g['tracked'] == true;
+    final row = Container(
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
           border: Border(top: BorderSide(color: Tv.line, width: 0.5))),
@@ -473,8 +628,20 @@ extension on _PlayerStatsPageState {
           ),
           const SizedBox(width: 8),
           Text(right, style: Tv.label(13, color: Tv.text)),
+          if (gid != null)
+            Icon(Icons.chevron_right,
+                color: tracked ? Tv.gold : Tv.muted, size: 22),
         ],
       ),
+    );
+    if (gid == null) return row;
+    return InkWell(
+      key: ValueKey('game-$gid'),
+      onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => GameDetailPage(gid: gid, focus: _id))),
+      child: row,
     );
   }
 
