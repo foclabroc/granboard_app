@@ -3,6 +3,8 @@
 ## v0.6.39
 
 - **Icônes 01 et Cricket en écriture stylisée** : 301, 501, 701, 901, FREEZE et le nom de chaque Cricket (CRICKET, CUT THROAT, CRICKET CACHÉ, WILD CARD, NO SCORE, TRIPLE ONLY, MICKEY MOUSE, CRICKET SHANGHAI…) en lettres italiques métallisées à la couleur du jeu, avec lueur ; faites par `tools/icons/text_icons.py`.
+- **Jeux Party illustrés** (images Gemini) : **Tir à la corde** avec deux équipes de tireurs dessinées (prêtes / qui tirent) dans une fête foraine de nuit, buts près du milieu comme au vrai tir à la corde ; fonds illustrés pour **Coffre-fort** (salle des coffres), **Puissance 4** (coin jeux d'un bar), **Conquérant** (salle de guerre), **Boules** (pelouse), **Test Match** (stade), **Snooker** (club), **Billard** (salle de billard), **Serpents et échelles** (jungle) ; **Grand Prix** : bitume illustré et vraies voitures de F1 à la couleur de chaque joueur.
+- Nouvelle image de la tuile **Ma page** et nouvelle icône **Cross**.
 - **Intro sur la TV** : plus d'écran noir d'un coup juste avant le bandeau. Le fond de l'intro arrive en fondu (0,25 s) et repart en fondu ; la grande cible tournante, cuite en image, est gardée sur la TV.
 
 ## v0.6.38

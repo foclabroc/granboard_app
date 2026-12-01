@@ -1,13 +1,47 @@
-// Tir à la corde : une corde tressée tendue entre deux buts, le nœud
-// lumineux glisse vers le camp qui tire ; la corde vibre à chaque coup.
+// Tir à la corde : fête foraine de nuit (assets/tug/bg.jpg) et deux équipes
+// détourées (prêtes / qui tirent, images Gemini) de part et d'autre de la
+// corde ; le nœud lumineux glisse vers le camp qui tire, les équipes suivent,
+// la corde vibre à chaque coup. Sans les images (tests) : l'ancienne arène
+// dessinée.
 
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../game/practice.dart';
 import '../theme.dart';
 import 'common.dart';
+
+/// Images de la scène, chargées une fois.
+class TugArt {
+  static ui.Image? bg, ready, pull;
+  static Future<void>? _loading;
+  static bool get loaded => bg != null && ready != null && pull != null;
+
+  /// Hauteur de la corde dans les images des équipes (part de la hauteur).
+  static const readyRope = .465, pullRope = .43;
+
+  static Future<void> load() => _loading ??= () async {
+        Future<ui.Image> one(String name) async {
+          final data = await rootBundle.load('assets/tug/$name');
+          final codec =
+              await ui.instantiateImageCodec(data.buffer.asUint8List());
+          return (await codec.getNextFrame()).image;
+        }
+
+        try {
+          final r = await one('team_ready.webp');
+          final p = await one('team_pull.webp');
+          bg = await one('bg.jpg');
+          ready = r;
+          pull = p;
+        } catch (_) {
+          _loading = null;
+        }
+      }();
+}
 
 class TugScene extends StatefulWidget {
   final PracticeGame game;
@@ -37,6 +71,11 @@ class _TugSceneState extends State<TugScene>
     super.initState();
     _from = _to = _rope.toDouble();
     startAmbient();
+    if (!TugArt.loaded) {
+      TugArt.load().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   @override
@@ -89,7 +128,7 @@ class _TugSceneState extends State<TugScene>
           child: AnimatedBuilder(
             animation: Listenable.merge([_jolt, _move, ambient]),
             builder: (context, _) => CustomPaint(
-              painter: _TugPainter(
+              painter: (TugArt.loaded ? _FairPainter.new : _TugPainter.new)(
                 pos: _pos / _goal,
                 jolt: _jolt.isAnimating ? _jolt.value : 0,
                 side: _side,
@@ -114,7 +153,7 @@ class _TugSceneState extends State<TugScene>
           child: _Team(names(false), right, Alignment.centerRight),
         ),
         Positioned(
-          bottom: 10,
+          bottom: TugArt.loaded ? 4 : 10,
           left: 0,
           right: 0,
           child: Center(
@@ -298,4 +337,207 @@ class _TugPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TugPainter o) => true;
+}
+
+/// Version illustrée : fond de fête foraine, équipes détourées.
+class _FairPainter extends _TugPainter {
+  _FairPainter(
+      {required super.pos,
+      required super.jolt,
+      required super.side,
+      required super.left,
+      required super.right,
+      required super.t,
+      required super.current});
+
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    final bg = TugArt.bg!;
+    final bw = bg.width.toDouble(), bh = bg.height.toDouble();
+    // fond « cover », sol (y 600 de l'image) calé vers 86 % de la hauteur
+    final k = max(w / bw, h / bh);
+    final dx = (w - bw * k) / 2;
+    final dy = (h * .86 - 600 * k).clamp(h - bh * k, 0.0);
+    c.drawImageRect(
+        bg,
+        Rect.fromLTWH(0, 0, bw, bh),
+        Rect.fromLTWH(dx, dy, bw * k, bh * k),
+        Paint()..filterQuality = FilterQuality.medium);
+    c.drawRect(
+        Offset.zero & s,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.black.withValues(alpha: .55),
+              Colors.black.withValues(alpha: .1),
+              Colors.black.withValues(alpha: .35),
+            ],
+            stops: const [0, .45, 1],
+          ).createShader(Offset.zero & s));
+    // halos des camps (le camp qui joue plus fort)
+    for (final (x, col, me) in [
+      (-1.0, left, current == -1),
+      (1.0, right, current == 1)
+    ]) {
+      c.drawRect(
+          Offset.zero & s,
+          Paint()
+            ..shader = RadialGradient(
+              center: Alignment(x, .5),
+              radius: .8,
+              colors: [
+                col.withValues(alpha: me ? .38 : .16),
+                Colors.transparent
+              ],
+            ).createShader(Offset.zero & s));
+    }
+
+    final feet = h * .92;
+    final teamH = min(h * .46, w * .25);
+    // buts tout près du milieu (comme au vrai tir à la corde) : les équipes
+    // restent à l'écran
+    final cx = w / 2, x0 = cx - w * .18, x1 = cx + w * .18;
+    final kx = cx + (x1 - cx) * pos.clamp(-1.0, 1.0);
+    final amp = jolt > 0 ? (1 - jolt) * 12 : 0.0;
+    final gap = w * .06;
+
+    // ligne du milieu
+    c.drawLine(
+        Offset(cx, feet - teamH * .2),
+        Offset(cx, feet + 4),
+        Paint()
+          ..color = Colors.white.withValues(alpha: .6)
+          ..strokeWidth = 3);
+
+    // équipes : gauche = image telle quelle, droite = retournée
+    ui.Image img(int s) => jolt > 0 && side == s ? TugArt.pull! : TugArt.ready!;
+    double ropeOf(ui.Image i) =>
+        i == TugArt.pull ? TugArt.pullRope : TugArt.readyRope;
+    final li = img(-1), ri = img(1);
+    final lw = teamH * li.width / li.height, rw = teamH * ri.width / ri.height;
+    double shake(int s) =>
+        jolt > 0 && side == s ? sin(jolt * pi * 14) * (1 - jolt) * 3 : 0;
+    // l'équipe qui tire recule un peu
+    double lean(int s) =>
+        jolt > 0 && side == s ? -s * sin(jolt * pi) * w * .02 : 0;
+    final lRight = kx - gap + lean(-1) + shake(-1);
+    final rLeft = kx + gap + lean(1) + shake(1);
+    final lRope = feet - teamH * (1 - ropeOf(li));
+    final rRope = feet - teamH * (1 - ropeOf(ri));
+
+    // ombres au sol + halo à la couleur de l'équipe
+    for (final (x0_, ww, col) in [
+      (lRight - lw, lw, left),
+      (rLeft, rw, right)
+    ]) {
+      c.drawOval(
+          Rect.fromLTWH(x0_, feet - teamH * .06, ww, teamH * .12),
+          Paint()
+            ..color = col.withValues(alpha: .45)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12));
+    }
+
+    // corde entre les mains des deux équipes, nœud au milieu
+    final a = Offset(lRight - 4, lRope), b = Offset(rLeft + 4, rRope);
+    final path = Path()..moveTo(a.dx, a.dy);
+    for (var x = a.dx; x <= b.dx; x += 4) {
+      final u = (x - a.dx) / max(1, b.dx - a.dx);
+      final y = a.dy +
+          (b.dy - a.dy) * u +
+          sin(u * pi * 4 + jolt * 30) * amp * sin(u * pi) +
+          sin(u * pi * 2 + t * 2 * pi * 3) * .8;
+      path.lineTo(x, y);
+    }
+    final rope = max(5.0, teamH * .028);
+    c.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = rope + 2
+          ..color = const Color(0xFF3A2414));
+    c.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = rope
+          ..color = const Color(0xFFA9774A));
+
+    void team(ui.Image i, double x, double ww, bool flip, Color col, bool me) {
+      final dst = Rect.fromLTWH(x, feet - teamH, ww, teamH);
+      c.save();
+      if (flip) {
+        c.translate(dst.center.dx, 0);
+        c.scale(-1, 1);
+        c.translate(-dst.center.dx, 0);
+      }
+      final src = Rect.fromLTWH(0, 0, i.width.toDouble(), i.height.toDouble());
+      // contour lumineux à la couleur de l'équipe
+      c.drawImageRect(
+          i,
+          src,
+          dst,
+          Paint()
+            ..colorFilter = ColorFilter.mode(
+                col.withValues(alpha: me ? .9 : .55), BlendMode.srcIn)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      c.drawImageRect(
+          i, src, dst, Paint()..filterQuality = FilterQuality.medium);
+      c.restore();
+    }
+
+    team(li, lRight - lw, lw, false, left, current == -1);
+    team(ri, rLeft, rw, true, right, current == 1);
+
+    // buts : traits au sol devant les pieds, à la couleur des camps
+    for (final (x, col) in [(x0, left), (x1, right)]) {
+      final glow = Paint()
+        ..color = col
+        ..strokeWidth = 6
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 6);
+      c.drawLine(Offset(x + 10, feet - teamH * .05),
+          Offset(x - 10, feet + teamH * .09), glow);
+      paintText(c, 'BUT', Offset(x, feet - teamH * .14), 13, col,
+          weight: FontWeight.w900);
+    }
+
+    // nœud lumineux
+    final ky = (a.dy + b.dy) / 2 + sin(pi * 2 + jolt * 30) * amp * .3;
+    final kc = pos < 0
+        ? left
+        : pos > 0
+            ? right
+            : Colors.white;
+    c.drawCircle(
+        Offset(kx, ky),
+        teamH * .09,
+        Paint()
+          ..color = kc.withValues(alpha: .45)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
+    paintBall(
+        c, Offset(kx, ky), teamH * .045, Color.lerp(Colors.white, kc, .5)!,
+        shadow: false);
+    // flèches de traction
+    if (jolt > 0 && side != 0) {
+      final al = 1 - jolt;
+      for (var j = 0; j < 3; j++) {
+        final x = kx + side * (teamH * .12 + j * 18 + jolt * 24);
+        final p = Path()
+          ..moveTo(x, ky - teamH * .14 - 8)
+          ..lineTo(x + side * 10, ky - teamH * .14)
+          ..lineTo(x, ky - teamH * .14 + 8);
+        c.drawPath(
+            p,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 4
+              ..strokeCap = StrokeCap.round
+              ..color = (side < 0 ? left : right)
+                  .withValues(alpha: al * (1 - j * .25)));
+      }
+    }
+  }
 }

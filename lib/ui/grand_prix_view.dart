@@ -3,8 +3,10 @@
 // (ton numéro) + joueur en cours + boutons.
 
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../game/practice.dart';
 import 'dartboard.dart';
@@ -99,6 +101,23 @@ class GrandPrixLayout extends StatelessWidget {
 /// Le circuit : un couloir par voiture, cases numérotées, départ et
 /// arrivée ; turbo (flammes, traînées) et tête-à-queue (tour sur
 /// elle-même) d'après le dernier évènement de la partie.
+/// Voiture illustrée (assets/arcade/car.webp : F1 blanche vue de dessus,
+/// image Gemini détourée, nez à droite), teintée à la couleur du joueur.
+class CarArt {
+  static ui.Image? image;
+  static Future<void>? _loading;
+  static Future<void> load() => _loading ??= () async {
+        try {
+          final data = await rootBundle.load('assets/arcade/car.webp');
+          final codec =
+              await ui.instantiateImageCodec(data.buffer.asUint8List());
+          image = (await codec.getNextFrame()).image;
+        } catch (_) {
+          _loading = null;
+        }
+      }();
+}
+
 class RaceTrack extends StatefulWidget {
   final PracticeGame game;
   final Color Function(int player) colorOf;
@@ -117,6 +136,11 @@ class _RaceTrackState extends State<RaceTrack> {
   @override
   void initState() {
     super.initState();
+    if (CarArt.image == null) {
+      CarArt.load().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     _seen = _event?['n'] as int?;
   }
 
@@ -163,6 +187,19 @@ class _RaceTrackState extends State<RaceTrack> {
       return Stack(
         clipBehavior: Clip.none,
         children: [
+          // bitume illustré (image Gemini), le circuit est dessiné par-dessus
+          Positioned(
+            left: 0,
+            right: 0,
+            top: head,
+            bottom: 0,
+            child: Image.asset('assets/arcade/grandPrix.jpg',
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+                errorBuilder: (_, __, ___) =>
+                    const ColoredBox(color: Color(0xFF3A3D44))),
+          ),
           Positioned.fill(
             child: CustomPaint(
               painter: _TrackPainter(
@@ -233,7 +270,7 @@ class _TrackPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, top = head, bottom = size.height;
     final road = Rect.fromLTRB(0, top, w, bottom);
-    canvas.drawRect(road, Paint()..color = const Color(0xFF3A3D44));
+    canvas.drawRect(road, Paint()..color = const Color(0x22000000));
     // grain du bitume
     final rnd = Random(7);
     final dot = Paint()..color = Colors.white.withValues(alpha: 0.05);
@@ -248,15 +285,17 @@ class _TrackPainter extends CustomPainter {
     for (final y in [top, bottom - curb]) {
       var k = 0;
       for (var x = 0.0; x < w; x += cw, k++) {
-        canvas.drawRect(Rect.fromLTWH(x, y, cw, curb),
-            Paint()..color = k.isEven ? const Color(0xFFE8242C) : const Color(0xFFF5F5F5));
+        canvas.drawRect(
+            Rect.fromLTWH(x, y, cw, curb),
+            Paint()
+              ..color =
+                  k.isEven ? const Color(0xFFE8242C) : const Color(0xFFF5F5F5));
       }
     }
     final laneH = (bottom - top - curb * 2) / n;
     // couloir du joueur en cours
     if (current >= 0) {
-      canvas.drawRect(
-          Rect.fromLTWH(0, top + curb + laneH * current, w, laneH),
+      canvas.drawRect(Rect.fromLTWH(0, top + curb + laneH * current, w, laneH),
           Paint()..color = Colors.white.withValues(alpha: 0.07));
     }
     // séparations des couloirs (pointillés)
@@ -362,7 +401,8 @@ class _LaneBox extends StatelessWidget {
           Colors.black.withValues(alpha: 0.85),
           Colors.black.withValues(alpha: 0.55),
         ]),
-        border: const Border(right: BorderSide(color: Colors.white70, width: 3)),
+        border:
+            const Border(right: BorderSide(color: Colors.white70, width: 3)),
       ),
       child: Row(
         children: [
@@ -451,7 +491,8 @@ class _CarState extends State<_Car> with TickerProviderStateMixin {
         animation: Listenable.merge([_boost, _spin]),
         builder: (context, _) {
           final b = _boost.isAnimating ? 1 - _boost.value : 0.0;
-          final s = _spin.isAnimating ? Curves.easeOut.transform(_spin.value) : 0.0;
+          final s =
+              _spin.isAnimating ? Curves.easeOut.transform(_spin.value) : 0.0;
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -473,7 +514,8 @@ class _CarState extends State<_Car> with TickerProviderStateMixin {
                   angle: -2 * pi * s,
                   child: CustomPaint(
                       painter: _CarPainter(widget.color, widget.number,
-                          flame: b, smoke: _spin.isAnimating ? 1 - _spin.value : 0)),
+                          flame: b,
+                          smoke: _spin.isAnimating ? 1 - _spin.value : 0)),
                 ),
               ),
               if (widget.lead)
@@ -509,8 +551,9 @@ class _CarPainter extends CustomPainter {
   final double flame, smoke;
   _CarPainter(this.color, this.number, {this.flame = 0, this.smoke = 0});
 
-  Color _shade(double f) =>
-      f < 0 ? Color.lerp(color, Colors.black, -f)! : Color.lerp(color, Colors.white, f)!;
+  Color _shade(double f) => f < 0
+      ? Color.lerp(color, Colors.black, -f)!
+      : Color.lerp(color, Colors.white, f)!;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -523,12 +566,18 @@ class _CarPainter extends CustomPainter {
       final sp = Paint()
         ..color = Colors.white.withValues(alpha: 0.7 * flame)
         ..strokeWidth = 1.6;
-      for (final (y, l) in [(10.0, 40.0), (20.0, 60.0), (30.0, 50.0), (40.0, 36.0)]) {
+      for (final (y, l) in [
+        (10.0, 40.0),
+        (20.0, 60.0),
+        (30.0, 50.0),
+        (40.0, 36.0)
+      ]) {
         canvas.drawLine(Offset(-l * (1.4 - flame), y), Offset(-4, y), sp);
       }
     }
     // ombre
-    canvas.drawOval(Rect.fromCenter(center: const Offset(60, 29), width: 112, height: 34),
+    canvas.drawOval(
+        Rect.fromCenter(center: const Offset(60, 29), width: 112, height: 34),
         Paint()..color = Colors.black.withValues(alpha: 0.35));
     // flammes d'échappement
     if (flame > 0) {
@@ -550,12 +599,30 @@ class _CarPainter extends CustomPainter {
             ..close(),
           Paint()..color = const Color(0xFFFFF6C2).withValues(alpha: flame));
     }
+    final art = CarArt.image;
+    if (art != null) {
+      // F1 blanche teintée (le blanc prend la couleur, les noirs restent)
+      final ih = 120 * art.height / art.width;
+      canvas.drawImageRect(
+          art,
+          Rect.fromLTWH(0, 0, art.width.toDouble(), art.height.toDouble()),
+          Rect.fromLTWH(0, 25 - ih / 2, 120, ih),
+          Paint()
+            ..filterQuality = FilterQuality.medium
+            ..colorFilter = ColorFilter.mode(color, BlendMode.modulate));
+      _number(canvas, const Offset(36, 25));
+      _smoke(canvas);
+      canvas.restore();
+      return;
+    }
     // roues
     void wheel(double x, double y) {
       final r = RRect.fromRectAndRadius(
           Rect.fromLTWH(x, y, 17, 9), const Radius.circular(2.5));
       canvas.drawRRect(r, Paint()..color = const Color(0xFF141414));
-      canvas.drawLine(Offset(x + 2, y + 4.5), Offset(x + 15, y + 4.5),
+      canvas.drawLine(
+          Offset(x + 2, y + 4.5),
+          Offset(x + 15, y + 4.5),
           Paint()
             ..color = const Color(0xFF444444)
             ..strokeWidth = 3);
@@ -567,9 +634,11 @@ class _CarPainter extends CustomPainter {
     wheel(80, 37);
     // aileron arrière
     canvas.drawRRect(
-        RRect.fromRectAndRadius(const Rect.fromLTWH(4, 6, 9, 38), const Radius.circular(2)),
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(4, 6, 9, 38), const Radius.circular(2)),
         Paint()..color = dark);
-    canvas.drawRect(const Rect.fromLTWH(2, 8, 4, 34), Paint()..color = const Color(0xFF111111));
+    canvas.drawRect(const Rect.fromLTWH(2, 8, 4, 34),
+        Paint()..color = const Color(0xFF111111));
     // carrosserie
     final body = Path()
       ..moveTo(10, 18)
@@ -607,23 +676,35 @@ class _CarPainter extends CustomPainter {
     }
     // aileron avant
     canvas.drawRRect(
-        RRect.fromRectAndRadius(const Rect.fromLTWH(104, 5, 7, 40), const Radius.circular(2)),
+        RRect.fromRectAndRadius(
+            const Rect.fromLTWH(104, 5, 7, 40), const Radius.circular(2)),
         Paint()..color = dark);
-    canvas.drawRect(const Rect.fromLTWH(108, 7, 3, 36), Paint()..color = const Color(0xFF111111));
+    canvas.drawRect(const Rect.fromLTWH(108, 7, 3, 36),
+        Paint()..color = const Color(0xFF111111));
     // nez
-    canvas.drawLine(const Offset(60, 25), const Offset(96, 25),
+    canvas.drawLine(
+        const Offset(60, 25),
+        const Offset(96, 25),
         Paint()
           ..color = dark
           ..strokeWidth = 2);
     // cockpit + casque
-    canvas.drawOval(Rect.fromCenter(center: const Offset(50, 25), width: 20, height: 12),
+    canvas.drawOval(
+        Rect.fromCenter(center: const Offset(50, 25), width: 20, height: 12),
         Paint()..color = const Color(0xFF111111));
     canvas.drawCircle(const Offset(48, 25), 4.6, Paint()..color = light);
-    canvas.drawRect(const Rect.fromLTWH(47, 22.5, 4, 5), Paint()..color = const Color(0xFF1D2B44));
+    canvas.drawRect(const Rect.fromLTWH(47, 22.5, 4, 5),
+        Paint()..color = const Color(0xFF1D2B44));
+    _number(canvas, const Offset(26, 25));
+    _smoke(canvas);
+    canvas.restore();
+  }
+
+  void _number(Canvas canvas, Offset o) {
     // numéro à l'arrière
-    canvas.drawCircle(const Offset(26, 25), 7.5, Paint()..color = Colors.white);
+    canvas.drawCircle(o, 7.5, Paint()..color = Colors.white);
     canvas.drawCircle(
-        const Offset(26, 25),
+        o,
         7.5,
         Paint()
           ..style = PaintingStyle.stroke
@@ -638,17 +719,20 @@ class _CarPainter extends CustomPainter {
                 color: Color(0xFF111111))),
         textDirection: TextDirection.ltr)
       ..layout();
-    tp.paint(canvas, Offset(26 - tp.width / 2, 25 - tp.height / 2));
+    tp.paint(canvas, Offset(o.dx - tp.width / 2, o.dy - tp.height / 2));
+  }
+
+  void _smoke(Canvas canvas) {
     // fumée du tête-à-queue
     if (smoke > 0) {
       for (var i = 0; i < 6; i++) {
         canvas.drawCircle(
             Offset(30 + i * 12.0, 25 + sin(i * 2.0) * 10),
             8 + (1 - smoke) * 14,
-            Paint()..color = const Color(0xFFDCDCE1).withValues(alpha: 0.6 * smoke));
+            Paint()
+              ..color = const Color(0xFFDCDCE1).withValues(alpha: 0.6 * smoke));
       }
     }
-    canvas.restore();
   }
 
   @override

@@ -10,6 +10,28 @@ import '../../game/practice.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
+/// Fond illustré d'une scène (`assets/arcade/<name>.jpg`, image Gemini),
+/// recouvert d'un voile sombre pour garder le jeu lisible. Posé en premier
+/// dans la pile de la scène ; la scène dessine par-dessus (fond transparent).
+class ArcadeBackdrop extends StatelessWidget {
+  final String name;
+  final double veil;
+  const ArcadeBackdrop(this.name, {super.key, this.veil = .45});
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+        child: Stack(fit: StackFit.expand, children: [
+          const ColoredBox(color: Color(0xFF07080D)),
+          Image.asset('assets/arcade/$name.jpg',
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (_, __, ___) => const SizedBox()),
+          ColoredBox(color: Colors.black.withValues(alpha: veil)),
+        ]),
+      );
+}
+
 /// Dernier évènement posé par les règles (`shared['ev']`).
 Map<String, dynamic>? arcadeEvent(PracticeGame g) =>
     (g.shared['ev'] as Map?)?.cast<String, dynamic>();

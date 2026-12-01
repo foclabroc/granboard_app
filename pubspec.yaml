@@ -45,6 +45,8 @@ flutter:
     - assets/sounds/zombies/
     - assets/zombies/
     - assets/fight/
+    - assets/tug/
+    - assets/arcade/
     - assets/tiles/
     - assets/themes/
     - assets/icons/

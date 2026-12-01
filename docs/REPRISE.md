@@ -24,12 +24,12 @@ Mis à jour le 01/12/2026 (v0.6.39). Pour l'historique détaillé et la structur
 
 ## Prochaines étapes prévues
 
-1. **Scènes illustrées des autres jeux Party arcade**, sur le modèle Fight Club / Zombies : **Tir à la corde** (`tug_scene.dart`), puis **Puissance 4** (`connect4_scene.dart`), puis les autres (`lib/ui/arcade/*_scene.dart`). Principe : un fond 16:9 (1376 × 768) + des éléments détourés en webp, chargés par une classe `XxxArt.load()` ; sans images (tests) on garde le dessin actuel.
+1. Scènes Party : toutes illustrées depuis la v0.6.39 (Tir à la corde = `TugArt`, autres = fond `ArcadeBackdrop` de `common.dart` + plateau dessiné, Grand Prix = `CarArt`). Pistes : détourer d'autres éléments (coffre, billes…) si foclabroc le demande.
 2. **Sons du Fight Club** (coups, cloche, foule) : sons Pixabay à fournir par foclabroc, à brancher comme ceux de Zombies (`AudioService.playFile`, `startLoop`).
 3. **Casse-mur** : en attente de l'avis de foclabroc.
 4. Idée gardée : **mode télécommande** (un 2e téléphone pilote la partie de la tablette reliée à la cible).
 5. À confirmer sur appareil : TV en 720p (si écran noir / mal cadré : couper « Dessin en 720p » depuis le téléphone), lumières de la 3s (contour), vidéos sur la TV TCL, caméra tablette → TV, VDarts.
-6. Icône Cross et image de la tuile Ma page : dessinées en Python, à refaire dans Gemini si besoin (les icônes 01 / Cricket sont volontairement en écriture).
+6. Les icônes 01 / Cricket sont volontairement en écriture (pas de logo).
 7. Cricket 21 (1 à 20 + bull, libre ou dans l'ordre) : proposé, pas demandé.
 
 ## Méthodes
@@ -39,7 +39,7 @@ Mis à jour le 01/12/2026 (v0.6.39). Pour l'historique détaillé et la structur
 - Style : illustrations « cartoon-réalistes », brillantes, contrastées, fond sombre, **sans aucun texte** (« Absolutely no text, no letters, no numbers, no logo »).
 - Fonds : 16:9. Pour garder le style, travailler dans une conversation Gemini qui a déjà produit des images du même style (« Spooky Graveyard Game Background » pour les scènes arcade, « Darts Tournament Menu Background » pour les fonds de menus), ou joindre une image existante avec : « Use the attached image ONLY as a style reference: copy exactly its art style, rendering, lighting and color palette. Do not copy its content or composition. »
 - Personnages / objets à détourer : « plain flat pure green background (#00FF00), no shadow, no floor, no text », plusieurs poses côte à côte dans la même image (même personnage).
-- Détourage : vert dominant → transparent (alpha = 1 − (g − max(r, b) − 40) / 60), même haut de recadrage pour toutes les poses d'une image (même échelle), export webp ~420 px de haut.
+- Détourage : `python3 tools/chroma.py entree.jpg sortie.webp [--crop x0,y0,x1,y1] [--height 420] [--flip]` ; vert dominant → transparent (alpha = 1 − (g − max(r, b) − 40) / 60), même haut de recadrage pour toutes les poses d'une image (même échelle), export webp ~420 px de haut.
 - Fonds réduits à 1280 px de large, JPEG qualité ~82, dans `assets/themes/` (déclaré dans `pubspec.yaml`).
 - Icônes des jeux : planches 3 × 3 découpées en 128 px (`assets/icons/`).
 

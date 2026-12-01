@@ -69,6 +69,7 @@ class _PoolSceneState extends State<PoolScene>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
+        const ArcadeBackdrop('pool', veil: .3),
         Positioned.fill(
           child: AnimatedBuilder(
             animation: Listenable.merge([_pot, _win, ambient]),
@@ -129,9 +130,9 @@ class _PoolPainter extends CustomPainter {
           ..shader = const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF1A0630), Color(0xFF07020E)],
+            colors: [Color(0x401A0630), Color(0x8007020E)],
           ).createShader(Offset.zero & s));
-    final table = Rect.fromLTRB(16, 14, w - 16, h - 14);
+    final table = Rect.fromLTRB(w * .06, 14, w * .94, h - 14);
     final felt = table.deflate(14);
     // cadre néon
     final neon = Paint()

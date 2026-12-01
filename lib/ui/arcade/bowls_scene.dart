@@ -76,6 +76,7 @@ class _BowlsSceneState extends State<BowlsScene>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
+        const ArcadeBackdrop('bowls', veil: .15),
         Positioned.fill(
           child: AnimatedBuilder(
             animation: Listenable.merge([_roll, _end, ambient]),
@@ -191,7 +192,7 @@ class _LawnPainter extends CustomPainter {
           Rect.fromLTWH(i * w / 12, 0, w / 12 + 1, h),
           Paint()
             ..color =
-                i.isEven ? const Color(0xFF3F8F3A) : const Color(0xFF357F31));
+                i.isEven ? const Color(0x223F8F3A) : const Color(0x22357F31));
     }
     canvas.drawRect(
         Offset.zero & s,

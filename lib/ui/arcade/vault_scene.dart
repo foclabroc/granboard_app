@@ -85,6 +85,7 @@ class _VaultSceneState extends State<VaultScene>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
+        const ArcadeBackdrop('vault', veil: .3),
         Positioned.fill(
           child: AnimatedBuilder(
             animation: Listenable.merge([_dial, _open, _alarm, ambient]),
@@ -145,10 +146,10 @@ class _VaultPainter extends CustomPainter {
           ..shader = const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF1C1A14), Color(0xFF0A0906)],
+            colors: [Color(0x401C1A14), Color(0x800A0906)],
           ).createShader(Offset.zero & s));
     final brick = Paint()
-      ..color = Colors.white.withValues(alpha: 0.03)
+      ..color = Colors.white.withValues(alpha: 0)
       ..style = PaintingStyle.stroke;
     for (var y = 0.0; y < h; y += 26) {
       final off = (y ~/ 26).isEven ? 0.0 : 30.0;

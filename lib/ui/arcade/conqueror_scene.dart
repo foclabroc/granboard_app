@@ -75,6 +75,7 @@ class _ConquerorSceneState extends State<ConquerorScene>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
+        const ArcadeBackdrop('conqueror', veil: .3),
         Positioned.fill(
           child: AnimatedBuilder(
             animation: Listenable.merge([_fx, ambient]),
@@ -197,7 +198,7 @@ class _MapPainter extends CustomPainter {
         Offset.zero & s,
         Paint()
           ..shader = const RadialGradient(
-                  colors: [Color(0xFF221A10), Color(0xFF0A0805)])
+                  colors: [Color(0x22221A10), Color(0xAA0A0805)])
               .createShader(Offset.zero & s));
     final cx = (s.width - 156) / 2, cy = s.height / 2;
     final R = min(cx - 8, cy - 8);

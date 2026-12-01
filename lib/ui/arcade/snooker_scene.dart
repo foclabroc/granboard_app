@@ -76,6 +76,7 @@ class _SnookerSceneState extends State<SnookerScene>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
+        const ArcadeBackdrop('snooker', veil: .3),
         Positioned.fill(
           child: AnimatedBuilder(
             animation: Listenable.merge([_pot, _foul, ambient]),
@@ -124,8 +125,7 @@ class _TablePainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
-    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF0B0805));
-    final outer = Rect.fromLTRB(8, 48, w - 8, h - 8);
+    final outer = Rect.fromLTRB(w * .05, 48, w * .95, h - 8);
     final cloth = outer.deflate(min(outer.height * 0.09, 22));
     // bois
     c.drawRRect(

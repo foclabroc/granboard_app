@@ -58,6 +58,7 @@ class _Connect4SceneState extends State<Connect4Scene>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
+        const ArcadeBackdrop('connect4', veil: .35),
         Positioned.fill(
           child: AnimatedBuilder(
             animation: Listenable.merge([_drop, ambient]),
@@ -114,7 +115,7 @@ class _C4Painter extends CustomPainter {
           ..shader = const RadialGradient(
             center: Alignment(0, -0.6),
             radius: 1.2,
-            colors: [Color(0xFF1A2350), Color(0xFF060813)],
+            colors: [Color(0x331A2350), Color(0x99060813)],
           ).createShader(Offset.zero & s));
     const head = 24.0, foot = 44.0;
     final cell =

@@ -84,6 +84,7 @@ class _TestMatchSceneState extends State<TestMatchScene>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
+        const ArcadeBackdrop('testMatch', veil: .3),
         Row(children: [
           Expanded(
             flex: 11,
@@ -257,8 +258,7 @@ class _GroundPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
-    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF1B3D1A));
-    final o = Offset(w / 2, h / 2);
+        final o = Offset(w / 2, h / 2);
     final field = Rect.fromCenter(center: o, width: w * 0.94, height: h * 0.92);
     // pelouse tondue en bandes
     c.save();
@@ -269,7 +269,7 @@ class _GroundPainter extends CustomPainter {
               field.width / 14 + 1, field.height),
           Paint()
             ..color =
-                i.isEven ? const Color(0xFF4C9A3F) : const Color(0xFF44903A));
+                i.isEven ? const Color(0x664C9A3F) : const Color(0x6644903A));
     }
     c.restore();
     // corde de la limite

@@ -95,9 +95,7 @@ class _SnakesSceneState extends State<SnakesScene>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(children: [
-        Positioned.fill(
-          child: Container(color: const Color(0xFF0B1A10)),
-        ),
+        const ArcadeBackdrop('snakes', veil: .35),
         LayoutBuilder(builder: (context, box) {
           final side = min(150.0, box.maxWidth * 0.26);
           return Row(children: [
@@ -222,7 +220,7 @@ class _BoardPainter extends CustomPainter {
       c.drawRect(
           r,
           Paint()
-            ..color = even ? const Color(0xFF3E9A5E) : const Color(0xFF1E5733));
+            ..color = even ? const Color(0xCC3E9A5E) : const Color(0xBB1E5733));
       if (n == 100) {
         c.drawRect(
             r, Paint()..color = const Color(0xFFFFD34F).withValues(alpha: 0.7));
