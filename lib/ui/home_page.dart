@@ -35,7 +35,6 @@ import 'tile_fx.dart';
 import 'tile_art.dart';
 import 'tv_sheet.dart';
 import 'welcome_page.dart';
-import 'widgets.dart';
 import 'tournament_page.dart';
 
 /// Accueil en grille : une tuile par famille de jeux (la grande tuile 01

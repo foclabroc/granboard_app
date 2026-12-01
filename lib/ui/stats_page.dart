@@ -48,6 +48,8 @@ class PlayerStatsPage extends StatefulWidget {
 }
 
 class _PlayerStatsPageState extends State<PlayerStatsPage> {
+  void _set(VoidCallback f) => setState(f);
+
   Map<String, dynamic>? _data;
   String? _error;
   bool _all = false; // false = 80 %, true = 100 %
@@ -752,72 +754,6 @@ class _RingPainter extends CustomPainter {
 
 /// Courbe des 30 dernières parties : PPR (0-180, à droite de l'axe en rose)
 /// et MPR (0-9, en vert) ; la partie la plus récente est à droite (« 1 »).
-class _ChartPainter extends CustomPainter {
-  final List<double> s01;
-  final List<double> scr;
-  _ChartPainter(this.s01, this.scr);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const left = 58.0, bottom = 18.0, top = 6.0, right = 8.0;
-    final w = size.width - left - right;
-    final h = size.height - top - bottom;
-    final grid = Paint()
-      ..color = Colors.white.withValues(alpha: 0.12)
-      ..strokeWidth = 1;
-    void label(String t, Offset at, Color c,
-        {TextAlign align = TextAlign.right}) {
-      final tp = TextPainter(
-          text: TextSpan(text: t, style: Tv.label(10, color: c)),
-          textDirection: TextDirection.ltr)
-        ..layout();
-      final dx = align == TextAlign.right
-          ? at.dx - tp.width
-          : align == TextAlign.center
-              ? at.dx - tp.width / 2
-              : at.dx;
-      tp.paint(canvas, Offset(dx, at.dy - tp.height / 2));
-    }
-
-    for (var i = 0; i <= 6; i++) {
-      final y = top + h - h * i / 6;
-      canvas.drawLine(Offset(left, y), Offset(left + w, y), grid);
-      label((1.5 * i).fr(1), Offset(left - 28, y), _mpr);
-      label('${30 * i}', Offset(left - 4, y), _ppr);
-    }
-    // 30 positions, la plus récente à droite
-    double x(int fromEnd) => left + w - w * (fromEnd - 1) / 29;
-    for (final n in [30, 25, 20, 15, 10, 5, 1]) {
-      canvas.drawLine(Offset(x(n), top), Offset(x(n), top + h), grid);
-      label('$n', Offset(x(n), top + h + 10), Tv.muted,
-          align: TextAlign.center);
-    }
-
-    void series(List<double> v, double max, Color c) {
-      if (v.isEmpty) return;
-      final pts = [
-        for (var i = 0; i < v.length; i++)
-          Offset(x(v.length - i), top + h - h * (v[i] / max).clamp(0.0, 1.0))
-      ];
-      final line = Paint()
-        ..color = c
-        ..strokeWidth = 2.2
-        ..style = PaintingStyle.stroke;
-      canvas.drawPath(Path()..addPolygon(pts, false), line);
-      final dot = Paint()..color = c;
-      for (final p in pts) {
-        canvas.drawCircle(p, 3, dot);
-      }
-    }
-
-    series(s01, 180, _ppr);
-    series(scr, 9, _mpr);
-  }
-
-  @override
-  bool shouldRepaint(_ChartPainter o) => o.s01 != s01 || o.scr != scr;
-}
-
 class _PracticeCard extends StatelessWidget {
   final String name;
   final Map<String, dynamic> data;

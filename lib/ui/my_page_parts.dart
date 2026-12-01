@@ -658,7 +658,7 @@ extension _MyPageTabs on _PlayerStatsPageState {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey('hist-kind-${k ?? 'all'}'),
-          onTap: () => setState(() => _histKind = k),
+          onTap: () => _set(() => _histKind = k),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: Text(label,
