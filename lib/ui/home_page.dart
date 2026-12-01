@@ -227,6 +227,12 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _open(Widget page) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    // Page remplacée sans revenir ici (partie reprise → résultats) : la TV
+    // ne repasse à l'attente qu'au vrai retour sur l'accueil
+    while (mounted && !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+    if (!mounted) return;
     AudioService.instance.startMusic();
     TvLink.instance.pushLobby();
     _loadStart();

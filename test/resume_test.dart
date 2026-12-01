@@ -8,6 +8,8 @@ import 'package:granboard_proto/players.dart';
 import 'package:granboard_proto/server.dart';
 import 'package:granboard_proto/ui/game_page.dart';
 import 'package:granboard_proto/ui/home_page.dart';
+import 'package:granboard_proto/tv/tv_client.dart';
+import 'package:granboard_proto/tv_link.dart';
 import 'package:granboard_proto/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -88,6 +90,68 @@ void main() {
     await frames(tester);
     expect(find.byType(GamePage), findsOneWidget);
     expect(find.text('241'), findsWidgets);
+  });
+
+  testWidgets(
+      'Partie reprise puis finie : la TV garde les résultats, l\'attente '
+      'revient seulement au retour sur l\'accueil', (tester) async {
+    await phone(tester);
+    await TvLink.instance.load();
+    final tv = TvClient(realtime: false);
+    await tester.runAsync(() async {
+      await tv.start();
+      await TvLink.instance.link(tv.code!);
+    });
+    // 301 : Invité 1 à 4 après 2 fléchettes, il finit sur D2 à la reprise
+    final g = newGame()
+      ..throwDart(const DartHit(20, 3, Ring.triple))
+      ..throwDart(const DartHit(20, 3, Ring.triple))
+      ..throwDart(const DartHit(20, 3, Ring.triple))
+      ..next()
+      ..throwDart(null)
+      ..throwDart(null)
+      ..throwDart(null)
+      ..next()
+      ..throwDart(const DartHit(20, 3, Ring.triple))
+      ..throwDart(const DartHit(19, 3, Ring.triple));
+    expect(g.stateOf(0).remaining, 4);
+    await GameSave.save(g);
+    await tester
+        .pumpWidget(MaterialApp(theme: Tv.theme(), home: const HomePage()));
+    await frames(tester);
+    await tester.tap(find.byKey(const ValueKey('resume-yes')));
+    await frames(tester);
+    expect(find.byType(GamePage), findsOneWidget);
+    BoardService.instance.injectFrame('8.2@'.codeUnits); // D2 : fini
+    // résultats ouverts tout seuls, la TV les montre
+    await frames(tester, 20);
+    expect(find.byType(GamePage), findsNothing);
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await tv.fetch();
+    });
+    expect(tv.state?['screen'], 'results');
+    // un moment plus tard : toujours les résultats sur la TV
+    await frames(tester, 10);
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await tv.fetch();
+    });
+    expect(tv.state?['screen'], 'results');
+    // retour à l'accueil : la TV repasse à l'attente
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .popUntil((r) => r.isFirst);
+    await frames(tester, 6);
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await tv.fetch();
+    });
+    expect(tv.state?['screen'], 'lobby');
+    await tester.runAsync(() => TvLink.instance.unlinkAll());
+    tv.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 12));
   });
 
   testWidgets('Au lancement : ABANDONNER efface la partie', (tester) async {

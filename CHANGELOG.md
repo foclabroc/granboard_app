@@ -12,6 +12,7 @@
 - **Plus de jeu visible avant l'intro** : l'écran de jeu s'ouvre sous le fond de l'intro « Game On » (téléphone et TV).
 - **Appli quittée sur le téléphone** : la TV revient à l'écran d'attente au lieu de garder la partie ; la partie revient au retour dans l'appli.
 - README : captures du Poker Darts, du Casse-mur et de l'écran de victoire.
+- **Podium invisible sur la TV après une partie reprise** (« Partie interrompue › REPRENDRE ») : l'accueil renvoyait la TV à l'écran d'attente dès l'arrivée des résultats ; elle n'y revient plus qu'au vrai retour sur l'accueil.
 
 ## v0.6.39
 
