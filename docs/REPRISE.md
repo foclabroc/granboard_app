@@ -1,10 +1,10 @@
 # Reprise du travail — Foclaboard
 
-Mis à jour le 01/12/2026 (v0.6.40). Pour l'historique détaillé et la structure complète : `CLAUDE.md`.
+Mis à jour le 01/12/2026 (v0.6.41). Pour l'historique détaillé et la structure complète : `CLAUDE.md`.
 
 ## Où on en est
 
-- v0.6.40 suite (01/12, `05d4e6d`) : retours TV de foclabroc : valeurs A/V/D/R sur la cible du Poker, abattage tenu jusqu'à la fléchette suivante, fonds des scènes cuits (`BakedLayer` dans `common.dart`), intro sans flash du jeu (`GameIntro.cover`), TV à l'attente quand l'appli du téléphone est quittée (`TvLink.setPaused`), captures README.
+- v0.6.41 (01/12, `05d4e6d` + podium TV après reprise `44d010c` ; la 0.6.40 est buildée) : retours TV de foclabroc : valeurs A/V/D/R sur la cible du Poker, abattage tenu jusqu'à la fléchette suivante, fonds des scènes cuits (`BakedLayer` dans `common.dart`), intro sans flash du jeu (`GameIntro.cover`), TV à l'attente quand l'appli du téléphone est quittée (`TvLink.setPaused`), captures README.
 - v0.6.40 (poussée le 01/12/2026, build pas encore lancé, pas de SQL) : **Poker Darts** (`_Poker` / `pokerHand` dans `arcade_games.dart`, scène `lib/ui/arcade/poker_scene.dart`, images `assets/poker/`, sons `ar_pk_*`, décor de la cible `AnimatedDartboard(decor:)`), **Casse-mur** (`_Wall` en fin de `arcade_games.dart`, `wallCellOf` / `wallShape`, scène `lib/ui/arcade/wall_scene.dart`, fond `assets/arcade/wall.jpg`, sons `ar_cannon|explosion|bricks|clang`), **écran de victoire** (`lib/ui/victory.dart` : `VictoryIntro` posé par `resultsPageFor` et autour d'`OnlineResultsPage`, podium `assets/themes/podium.jpg`, haut des marches `_steps`), porte du **Coffre-fort** (`VaultArt`, `assets/arcade/vault_door.webp`) et **boules** illustrées (`BowlsArt`, `bowl.webp` gris teinté + `jack.webp`).
 - Dernière version poussée avant : **v0.6.39** (`21a4d3e`) : icônes 01 / Cricket en écriture stylisée (`tools/icons/text_icons.py`) et intro TV sans écran noir. v0.6.38 (`a50f779`) buildée. Builds : lancer GitHub Actions → « APK Android » → « publier ».
 - SQL de la v0.6.38 : `sql/2026-12-01_ma_page.sql` (à lancer sur le serveur s'il ne l'est pas : sans lui, Ma page n'affiche que les rangs et l'historique).
