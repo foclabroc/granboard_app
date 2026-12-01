@@ -42,6 +42,7 @@ import 'widgets.dart';
 import '../format.dart';
 import '../tournament.dart';
 import 'game_theme.dart';
+import 'victory.dart';
 
 /// Partie en cours (01 / Freeze avec [settings] + [players], ou [game] déjà
 /// prêt : Cricket…).
@@ -623,11 +624,13 @@ class _GamePageState extends State<GamePage> {
         MaterialPageRoute(
             builder: (_) => _room == null
                 ? resultsPageFor(g, saving: _saving)
-                : OnlineResultsPage(
+                : VictoryIntro(
                     game: g,
-                    saving: _saving,
-                    peer: _room!.peer,
-                    roomGame: _room!.game)));
+                    child: OnlineResultsPage(
+                        game: g,
+                        saving: _saving,
+                        peer: _room!.peer,
+                        roomGame: _room!.game))));
   }
 
   Future<bool> _confirmQuit() async {
@@ -1092,12 +1095,16 @@ Widget gameView(DartsGame game, GlobalKey<GameSplashState> splash,
 /// Résultats selon le jeu.
 Widget resultsPageFor(DartsGame game,
         {Future<bool>? saving, bool tv = false}) =>
-    switch (game) {
-      MatchGame m => MatchResultsPage(game: m, saving: saving, tv: tv),
-      PracticeGame g => PracticeResultsPage(game: g, saving: saving, tv: tv),
-      CricketGame g => CricketResultsPage(game: g, saving: saving, tv: tv),
-      _ => ResultsPage(game: game as X01Game, saving: saving, tv: tv),
-    };
+    VictoryIntro(
+      game: game,
+      tv: tv,
+      child: switch (game) {
+        MatchGame m => MatchResultsPage(game: m, saving: saving, tv: tv),
+        PracticeGame g => PracticeResultsPage(game: g, saving: saving, tv: tv),
+        CricketGame g => CricketResultsPage(game: g, saving: saving, tv: tv),
+        _ => ResultsPage(game: game as X01Game, saving: saving, tv: tv),
+      },
+    );
 
 /// Affichage d'une partie : cible animée | joueur en cours (+ boutons) |
 /// tableau des scores, avec les annonces animées par-dessus.

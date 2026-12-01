@@ -18,6 +18,7 @@ const arcade = [
   PracticeKind.snooker,
   PracticeKind.pool,
   PracticeKind.zombies,
+  PracticeKind.wallBreaker,
 ];
 
 List<X01Player> players(int n) => [
@@ -263,5 +264,57 @@ void main() {
     }
     (z, hp) = zombiesState(g);
     expect(hp, lessThan(5));
+  });
+
+  test('Casse-mur : viser = toucher au même endroit, trous, fer, TNT', () {
+    // le bull tape au milieu, le 20 en haut, le 3 en bas, le 6 à droite
+    expect(wallCellOf(bull), 3 * kWallCols + 4);
+    expect(wallCellOf(d(20)) ~/ kWallCols, 0);
+    expect(wallCellOf(d(3)) ~/ kWallCols, kWallRows - 1);
+    expect(wallCellOf(d(6)) % kWallCols, kWallCols - 1);
+    expect(wallCellOf(d(11)) % kWallCols, 0);
+    expect(wallShape(bull, wallCellOf(bull), 0).length, 13);
+    expect(wallShape(t(20), wallCellOf(si(20)), 0).length, 9);
+    expect(wallShape(d(20), 3 * kWallCols + 4, 0).length, 5);
+    expect(wallShape(s(20), 3 * kWallCols + 4, 0).length, 2);
+
+    final g = game(PracticeKind.wallBreaker, 2, rounds: 3);
+    expect(wallState(g).length, kWallCols * kWallRows);
+    expect(wallState(g).every((c) => c == kWallBrick), isTrue,
+        reason: 'manche 1 : que des briques');
+    g.throwDart(bull);
+    expect(g.stateOf(0).score, 130);
+    expect(g.stateOf(0).hits, 13);
+    g.throwDart(bull); // même trou : plus rien à casser
+    expect(g.stateOf(0).score, 130);
+    g.throwDart(null);
+    g.next();
+    expect(wallState(g).where((c) => c == kWallGone), isEmpty,
+        reason: 'mur neuf pour le joueur suivant');
+
+    // fer : 2 coups en simple, 1 en double ; TNT fait sauter autour
+    final h = game(PracticeKind.wallBreaker, 1, rounds: 8, seed: 3);
+    while (h.round < 6) {
+      h.next();
+    }
+    final w = wallState(h);
+    expect(w.contains(kWallIron) || w.contains(kWallBomb), isTrue);
+    final bomb = w.indexOf(kWallBomb);
+    if (bomb >= 0) {
+      // un 25 sur le milieu ne touche pas forcément la bombe : on la fait
+      // sauter directement par la règle
+      final before = wallState(h).where((c) => c != kWallGone).length;
+      final hits = [
+        for (final n in kArcadeBoardOrder)
+          for (final r in [Ring.double, Ring.singleOuter, Ring.triple])
+            DartHit(n, r == Ring.double ? 2 : r == Ring.triple ? 3 : 1, r)
+      ].where((x) => wallShape(x, wallCellOf(x), 0).contains(bomb));
+      if (hits.isNotEmpty) {
+        h.throwDart(hits.first);
+        final after = wallState(h).where((c) => c != kWallGone).length;
+        expect(before - after, greaterThan(1));
+        expect(h.currentTurn.note, startsWith('BOUM'));
+      }
+    }
   });
 }

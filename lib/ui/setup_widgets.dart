@@ -471,6 +471,7 @@ const kGameTints = <String, Color>{
   'pr_snooker': Color(0xFFC0393B),
   'pr_pool': Color(0xFF8048C0),
   'pr_zombies': Color(0xFF3F9E44),
+  'pr_wallBreaker': Color(0xFFB4532F),
 };
 
 /// Couleur de la bande pour l'icône [asset] (null = rampe par défaut).
@@ -540,6 +541,7 @@ IconData practiceIcon(PracticeKind k) => switch (k) {
       PracticeKind.snooker => Icons.workspaces,
       PracticeKind.pool => Icons.sports_baseball_outlined,
       PracticeKind.zombies => Icons.coronavirus,
+      PracticeKind.wallBreaker => Icons.view_module,
     };
 
 IconData x01Icon(int start) => switch (start) {

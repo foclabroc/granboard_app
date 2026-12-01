@@ -93,6 +93,20 @@ void arcadeSounds(PracticeGame g, Map<String, dynamic> e) {
         case 'foul':
           arcadeSfx('wood', volume: .6);
       }
+    case PracticeKind.wallBreaker:
+      if (type == 'hit') {
+        arcadeSfx('cannon', volume: .7);
+        final booms = (e['booms'] as List?)?.isNotEmpty ?? false;
+        final broken = (e['broken'] as List?)?.isNotEmpty ?? false;
+        if (booms) arcadeSfx('explosion', volume: .9, delayMs: 300);
+        if (broken) arcadeSfx('bricks', delayMs: 330);
+        if (!broken && ((e['cracked'] as List?)?.isNotEmpty ?? false)) {
+          arcadeSfx('clang', delayMs: 330);
+        }
+        if (e['clear'] == true) arcadeSfx('levelup', delayMs: 700);
+      } else if (type == 'miss') {
+        arcadeSfx('thud', volume: .4);
+      }
     default:
       return;
   }

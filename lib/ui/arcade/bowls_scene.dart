@@ -3,8 +3,10 @@
 // du numéro). Fin de mène : les boules qui marquent brillent.
 
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../game/practice.dart';
 import '../theme.dart';
@@ -34,6 +36,11 @@ class _BowlsSceneState extends State<BowlsScene>
   @override
   void initState() {
     super.initState();
+    if (!BowlsArt.loaded) {
+      BowlsArt.load().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     startAmbient();
   }
 
@@ -135,6 +142,52 @@ class _BowlsSceneState extends State<BowlsScene>
   }
 }
 
+/// Boule et cochonnet illustrés (`assets/arcade/bowl.webp` en gris,
+/// teinté à la couleur du joueur ; `jack.webp`), Gemini détourés.
+class BowlsArt {
+  static ui.Image? bowl, jack;
+  static Future<void>? _loading;
+  static bool get loaded => bowl != null && jack != null;
+
+  static Future<void> load() => _loading ??= () async {
+        Future<ui.Image> one(String name) async {
+          final data = await rootBundle.load('assets/arcade/$name');
+          final codec =
+              await ui.instantiateImageCodec(data.buffer.asUint8List());
+          return (await codec.getNextFrame()).image;
+        }
+
+        try {
+          final b = await one('bowl.webp');
+          jack = await one('jack.webp');
+          bowl = b;
+        } catch (_) {
+          _loading = null;
+        }
+      }();
+}
+
+void _sprite(Canvas c, ui.Image img, Offset o, double r, [Color? tint]) {
+  final src = Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
+  // ombre portée
+  c.drawCircle(
+      o + Offset(r * .18, r * .22),
+      r * .95,
+      Paint()
+        ..color = Colors.black.withValues(alpha: .4)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .25));
+  c.drawImageRect(
+      img,
+      src,
+      Rect.fromCircle(center: o, radius: r),
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..colorFilter = tint == null
+            ? null
+            : ColorFilter.mode(
+                Color.lerp(tint, Colors.white, .12)!, BlendMode.modulate));
+}
+
 class _LawnPainter extends CustomPainter {
   final List<(int, int, int, int)> balls;
   final List<Color> colors;
@@ -221,7 +274,11 @@ class _LawnPainter extends CustomPainter {
           Colors.white.withValues(alpha: 0.4));
     }
     // cochonnet
-    paintBall(canvas, c, R * 0.06, const Color(0xFFF7F3E4));
+    if (BowlsArt.loaded) {
+      _sprite(canvas, BowlsArt.jack!, c, R * 0.06);
+    } else {
+      paintBall(canvas, c, R * 0.06, const Color(0xFFF7F3E4));
+    }
     // boules
     for (final (p, k, d, n) in balls) {
       var o = place(c, R, p, k, d, n);
@@ -252,6 +309,10 @@ class _LawnPainter extends CustomPainter {
               ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
       }
       if (d >= 6) r *= 0.9; // dans le fossé
+      if (BowlsArt.loaded) {
+        _sprite(canvas, BowlsArt.bowl!, o, r, colors[p]);
+        continue;
+      }
       paintBall(canvas, o, r, colors[p]);
       canvas.drawCircle(
           o,

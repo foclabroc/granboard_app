@@ -14,6 +14,7 @@ import 'snooker_scene.dart';
 import 'test_match_scene.dart';
 import 'tug_scene.dart';
 import 'vault_scene.dart';
+import 'wall_scene.dart';
 import 'zombies_scene.dart';
 
 /// Scène du jeu, ou null si le jeu se joue sur la cible classique.
@@ -34,6 +35,7 @@ Widget? arcadeScene(PracticeGame g, Color Function(int) colorOf) {
     PracticeKind.snooker => SnookerScene(key: key, game: g, colorOf: colorOf),
     PracticeKind.pool => PoolScene(key: key, game: g, colorOf: colorOf),
     PracticeKind.zombies => ZombiesScene(key: key, game: g, colorOf: colorOf),
+    PracticeKind.wallBreaker => WallScene(key: key, game: g, colorOf: colorOf),
     _ => null,
   };
 }

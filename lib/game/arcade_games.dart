@@ -1337,3 +1337,188 @@ class _Zombies extends PracticeRules {
 (List<Zombie>, int) zombiesState(PracticeGame g) =>
     (_Zombies.horde(g), _Zombies.lives(g));
 const kZombieLanes = _Zombies.lanes, kZombieReach = _Zombies.reach;
+
+// ─── Casse-mur ───
+
+/// Taille du mur de Casse-mur (rangées décalées à l'écran, grille droite
+/// pour les règles).
+const kWallCols = 9, kWallRows = 7;
+
+/// Briques du mur : 0 cassée, 1 brique, 2 fer, 3 fer fissuré, 4 explosif.
+const kWallGone = 0,
+    kWallBrick = 1,
+    kWallIron = 2,
+    kWallCracked = 3,
+    kWallBomb = 4;
+
+/// Mur du joueur en cours (`shared['wall']`), vide avant le 1er tour.
+List<int> wallState(PracticeGame g) =>
+    ((g.shared['wall'] as List?) ?? const []).cast<int>();
+
+/// Case du mur visée par une fléchette : l'endroit touché sur la cible
+/// (angle du numéro, distance de l'anneau) ramené du cercle au rectangle
+/// du mur. Bull et 25 = milieu.
+int wallCellOf(DartHit h) {
+  const cx = (kWallCols - 1) / 2, cy = (kWallRows - 1) / 2;
+  if (h.isBull) return cy.round() * kWallCols + cx.round();
+  final r = switch (h.ring) {
+    Ring.double => 1.0,
+    Ring.singleOuter => .78,
+    Ring.triple => .58,
+    _ => .32,
+  };
+  final a = kArcadeBoardOrder.indexOf(h.number) * pi / 10;
+  final sx = sin(a), sy = -cos(a);
+  final k = r / max(sx.abs(), sy.abs()); // cercle → carré
+  final x = (cx + sx * k * cx).round().clamp(0, kWallCols - 1);
+  final y = (cy + sy * k * cy).round().clamp(0, kWallRows - 1);
+  return y * kWallCols + x;
+}
+
+/// Cases touchées autour du point d'impact : simple = 1 brique + 1 éclat,
+/// double = croix, triple / 25 = carré 3 × 3, bull = losange de 13.
+List<int> wallShape(DartHit h, int center, int salt) {
+  final x0 = center % kWallCols, y0 = center ~/ kWallCols;
+  final offs = <(int, int)>[];
+  if (h.ring == Ring.innerBull) {
+    for (var dy = -2; dy <= 2; dy++) {
+      for (var dx = -2; dx <= 2; dx++) {
+        if (dx.abs() + dy.abs() <= 2) offs.add((dx, dy));
+      }
+    }
+  } else if (h.multiplier == 3 || h.ring == Ring.outerBull) {
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        offs.add((dx, dy));
+      }
+    }
+  } else if (h.multiplier == 2) {
+    offs.addAll(const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]);
+  } else {
+    const n = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    offs.addAll([(0, 0), n[salt % 4]]);
+  }
+  return [
+    for (final (dx, dy) in offs)
+      if (x0 + dx >= 0 &&
+          x0 + dx < kWallCols &&
+          y0 + dy >= 0 &&
+          y0 + dy < kWallRows)
+        (y0 + dy) * kWallCols + x0 + dx
+  ];
+}
+
+/// Casse-mur : chaque joueur reçoit un mur neuf à chaque tour, ses 3
+/// boulets y font des trous à l'endroit visé ; fer et explosifs à partir
+/// de la manche 2. Le plus de points après les manches gagne.
+class _Wall extends PracticeRules {
+  _Wall(super.s);
+
+  static const brickPts = 10, ironPts = 30, bombPts = 20, clearBonus = 100;
+
+  /// Mur de la manche [round] du joueur [p] (même mur au rejeu).
+  List<int> build(int round, int p) {
+    final r = Random(s.seed * 131 + round * 97 + p * 13 + 5);
+    return [
+      for (var i = 0; i < kWallCols * kWallRows; i++)
+        () {
+          if (round < 2) return kWallBrick;
+          final v = r.nextDouble();
+          if (v < .04 + round * .03) return kWallIron;
+          if (v < .07 + round * .035) return kWallBomb;
+          return kWallBrick;
+        }()
+    ];
+  }
+
+  @override
+  int? roundLimit(PracticeGame g) => s.roundsOrDefault;
+  @override
+  void onTurnStart(PracticeGame g, int p) {
+    g.shared['wall'] = build(g.round, p);
+    g.shared['wallP'] = p;
+  }
+
+  @override
+  String target(PracticeGame g, int p) {
+    final left = wallState(g).where((c) => c != kWallGone).length;
+    return left == 0 ? 'MUR DÉTRUIT' : 'MUR : $left BRIQUES';
+  }
+
+  @override
+  List<DartHit> zones(PracticeGame g, int p) =>
+      const [DartHit(25, 2, Ring.innerBull), DartHit(25, 1, Ring.outerBull)];
+  @override
+  String info(PracticeGame g, int p) =>
+      plural(g.stateOf(p).hits, 'brique cassée', 'briques cassées');
+
+  @override
+  void onDart(PracticeGame g, int p, PracticeTurn t, PracticeDart d) {
+    final h = d.hit;
+    final wall = List<int>.of(wallState(g));
+    if (h == null || wall.isEmpty) {
+      _event(g, 'miss', {'p': p});
+      return;
+    }
+    final strong = h.multiplier >= 2 || h.isBull;
+    final center = wallCellOf(h);
+    final broken = <int>[], cracked = <int>[], booms = <int>[];
+    var pts = 0;
+    void hit(int i, bool hard) {
+      switch (wall[i]) {
+        case kWallBrick:
+          wall[i] = kWallGone;
+          broken.add(i);
+          pts += brickPts;
+        case kWallIron when !hard:
+          wall[i] = kWallCracked;
+          cracked.add(i);
+        case kWallIron || kWallCracked:
+          wall[i] = kWallGone;
+          broken.add(i);
+          cracked.remove(i);
+          pts += ironPts;
+        case kWallBomb:
+          wall[i] = kWallGone;
+          broken.add(i);
+          booms.add(i);
+          pts += bombPts;
+          final x = i % kWallCols, y = i ~/ kWallCols;
+          for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+            final nx = x + dx, ny = y + dy;
+            if (nx >= 0 && nx < kWallCols && ny >= 0 && ny < kWallRows) {
+              hit(ny * kWallCols + nx, true);
+            }
+          }
+      }
+    }
+
+    for (final i in wallShape(h, center, g.actionLog.length + p)) {
+      hit(i, strong);
+    }
+    final clear = wall.every((c) => c == kWallGone);
+    if (clear) pts += clearBonus;
+    g.shared['wall'] = wall;
+    final st = g.stateOf(p);
+    st.score += pts;
+    st.hits += broken.length;
+    d.points = pts;
+    d.ok = broken.isNotEmpty || cracked.isNotEmpty;
+    if (clear) {
+      t.note = 'MUR DÉTRUIT ! +$clearBonus';
+      t.maxDarts = t.darts.length;
+    } else if (booms.isNotEmpty) {
+      t.note = 'BOUM ! +$pts';
+    }
+    _event(g, 'hit', {
+      'p': p,
+      'c': center,
+      'm': h.ring == Ring.innerBull ? 4 : (h.isBull ? 3 : h.multiplier),
+      'broken': broken,
+      'cracked': cracked,
+      'booms': booms,
+      'pts': pts,
+      'clear': clear,
+    });
+  }
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.40
+
+- **Nouveau jeu Party : Casse-mur** (1 à 8 joueurs, 3, 5 ou 8 manches). À chaque tour, un mur neuf et 3 boulets : l'endroit visé sur la cible est l'endroit touché sur le mur (en haut à gauche de la cible = en haut à gauche du mur, bull au milieu). Simple = 1 brique + 1 éclat, double = croix, triple et 25 = carré 3 × 3, bull = gros trou en losange. Dès la manche 2 : blocs de fer (2 coups, ou 1 seul coup de double / triple / bull) et explosifs TNT qui font sauter les briques autour, en chaîne. Brique 10, fer 30, explosif 20, mur entièrement détruit +100. Château de nuit illustré, boulet qui vole, briques en éclats, poussière, secousse, sons de canon, d'explosion, de briques et de fer.
+- **Écran de victoire** à la fin de chaque partie (téléphone et TV) : grand podium illustré dans l'arène, les 3 premiers montent sur leur marche avec photo, nom et score, pluie de confettis aux couleurs des joueurs, foule qui applaudit. Un toucher (ou 9 s) laisse place aux statistiques habituelles.
+- **Coffre-fort** : vraie porte blindée illustrée (rivets, charnières, verrous), le cadran se loge dans son hublot.
+- **Boules** : boules illustrées à la couleur de chaque joueur et vrai cochonnet.
+
 ## v0.6.39
 
 - **Icônes 01 et Cricket en écriture stylisée** : 301, 501, 701, 901, FREEZE et le nom de chaque Cricket (CRICKET, CUT THROAT, CRICKET CACHÉ, WILD CARD, NO SCORE, TRIPLE ONLY, MICKEY MOUSE, CRICKET SHANGHAI…) en lettres italiques métallisées à la couleur du jeu, avec lueur ; faites par `tools/icons/text_icons.py`.

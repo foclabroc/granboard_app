@@ -1,10 +1,11 @@
 # Reprise du travail — Foclaboard
 
-Mis à jour le 01/12/2026 (v0.6.39). Pour l'historique détaillé et la structure complète : `CLAUDE.md`.
+Mis à jour le 01/12/2026 (v0.6.40). Pour l'historique détaillé et la structure complète : `CLAUDE.md`.
 
 ## Où on en est
 
-- Dernière version poussée : **v0.6.39** (`21a4d3e`) : icônes 01 / Cricket en écriture stylisée (`tools/icons/text_icons.py`) et intro TV sans écran noir. v0.6.38 (`a50f779`) buildée. Builds : lancer GitHub Actions → « APK Android » → « publier ».
+- v0.6.40 : **Casse-mur** (`_Wall` en fin de `arcade_games.dart`, `wallCellOf` / `wallShape`, scène `lib/ui/arcade/wall_scene.dart`, fond `assets/arcade/wall.jpg`, sons `ar_cannon|explosion|bricks|clang`), **écran de victoire** (`lib/ui/victory.dart` : `VictoryIntro` posé par `resultsPageFor` et autour d'`OnlineResultsPage`, podium `assets/themes/podium.jpg`, haut des marches `_steps`), porte du **Coffre-fort** (`VaultArt`, `assets/arcade/vault_door.webp`) et **boules** illustrées (`BowlsArt`, `bowl.webp` gris teinté + `jack.webp`).
+- Dernière version poussée avant : **v0.6.39** (`21a4d3e`) : icônes 01 / Cricket en écriture stylisée (`tools/icons/text_icons.py`) et intro TV sans écran noir. v0.6.38 (`a50f779`) buildée. Builds : lancer GitHub Actions → « APK Android » → « publier ».
 - SQL de la v0.6.38 : `sql/2026-12-01_ma_page.sql` (à lancer sur le serveur s'il ne l'est pas : sans lui, Ma page n'affiche que les rangs et l'historique).
 - v0.6.38 :
   - **Ma page** (tuile de l'accueil à la place d'Options ; Options est un bouton de la barre du haut à la place de PROFIL) : `PlayerStatsPage` (`stats_page.dart` + `my_page_parts.dart`) en 4 onglets PROGRESSION / STATS / CIBLE / PARTIES, filtres période et jeu, bouton PERSONNALISER (fiche joueur onglet perso). Détail d'une partie : `game_detail_page.dart`. Carte de chaleur : `heat_board.dart`. Fléchettes encodées par `lib/game/throws.dart` et envoyées après `gb_submit` par `gb_game_extra` (RPC `gb_mypage`, `gb_game_detail`, `gb_history` + `gid`).
@@ -26,7 +27,7 @@ Mis à jour le 01/12/2026 (v0.6.39). Pour l'historique détaillé et la structur
 
 1. Scènes Party : toutes illustrées depuis la v0.6.39 (Tir à la corde = `TugArt`, autres = fond `ArcadeBackdrop` de `common.dart` + plateau dessiné, Grand Prix = `CarArt`). Pistes : détourer d'autres éléments (coffre, billes…) si foclabroc le demande.
 2. Sons des jeux Party : faits (v0.6.39, `assets/sounds/arcade/`, `arcadeSounds` dans `common.dart`) ; à ajuster selon l'écoute de foclabroc (`tools/arcade_sounds.sh`).
-3. **Casse-mur** : en attente de l'avis de foclabroc.
+3. **Casse-mur** : fait en v0.6.40 (règles de la maquette `wall_breaker.html`).
 4. Idée gardée : **mode télécommande** (un 2e téléphone pilote la partie de la tablette reliée à la cible).
 5. À confirmer sur appareil : TV en 720p (si écran noir / mal cadré : couper « Dessin en 720p » depuis le téléphone), lumières de la 3s (contour), vidéos sur la TV TCL, caméra tablette → TV, VDarts.
 6. Les icônes 01 / Cricket sont volontairement en écriture (pas de logo).

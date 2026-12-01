@@ -121,7 +121,7 @@ Un match en plusieurs **legs** : 3, 5, 7, 9, 11 ou 13 legs, le premier à la maj
 | **Pirates** | Bull seulement : un navire coule tous les 200 points, puis chance au trésor. 15 manches. |
 | **Contre la montre** | Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours, le meilleur temps gagne. |
 
-### Party (32 jeux)
+### Party (33 jeux)
 
 ![Party](docs/screenshots/party.jpg)
 
@@ -165,6 +165,7 @@ Les 11 jeux « arcade » (v0.6.27) ont chacun leur propre écran animé à la pl
 | **Test Match** | Le cricket (le sport) : au bâton, les points au-dessus de 40 sont des courses ; au lancer, le bull fait tomber les guichets. |
 | **Snooker** | Une rouge (1-15) puis une couleur (16 à bull), puis les couleurs dans l'ordre ; une faute donne des points à l'adversaire. |
 | **8 Ball Pool** | 7 billes (numéros) chacun : tu gardes la main tant que tu en empoches, puis la 8 au bull. |
+| **Casse-mur** | Un mur neuf et 3 boulets par tour : là où tu vises sur la cible, tu touches le mur. Plus l'anneau est fort, plus le trou est gros ; fer et TNT dès la manche 2. |
 | **Zombies** | Coopératif : abats chaque zombie en touchant sa cible exacte (T17, D8…) avant qu'il morde la base. |
 
 ### Joueurs virtuels et invités

@@ -3,12 +3,32 @@
 // (gyrophare rouge).
 
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../game/practice.dart';
 import '../theme.dart';
 import 'common.dart';
+
+/// Porte blindée illustrée (`assets/arcade/vault_door.webp`, Gemini
+/// détourée) ; tant qu'elle n'est pas chargée (tests), porte dessinée.
+class VaultArt {
+  static ui.Image? door;
+  static Future<void>? _loading;
+
+  static Future<void> load() => _loading ??= () async {
+        try {
+          final data = await rootBundle.load('assets/arcade/vault_door.webp');
+          final codec =
+              await ui.instantiateImageCodec(data.buffer.asUint8List());
+          door = (await codec.getNextFrame()).image;
+        } catch (_) {
+          _loading = null;
+        }
+      }();
+}
 
 class VaultScene extends StatefulWidget {
   final PracticeGame game;
@@ -38,6 +58,11 @@ class _VaultSceneState extends State<VaultScene>
   void initState() {
     super.initState();
     startAmbient();
+    if (VaultArt.door == null) {
+      VaultArt.load().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     _dial.addListener(() => _angle = _angleFrom +
         (_angleTo - _angleFrom) * Curves.easeOutBack.transform(_dial.value));
   }
@@ -199,31 +224,46 @@ class _VaultPainter extends CustomPainter {
     c.transform(m.storage);
     c.translate(-hinge.dx, -hinge.dy);
     final door = frame.deflate(6);
-    c.drawRRect(
-        door,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF9DA2AA), Color(0xFF5B6068), Color(0xFF373B42)],
-          ).createShader(door.outerRect));
-    // rivets
-    for (var i = 0; i < 16; i++) {
-      final a = i / 16 * 2 * pi;
-      final p = Offset(cx + cos(a) * R * 1.08, cy + sin(a) * R * 1.0);
-      c.drawCircle(p, 4, Paint()..color = const Color(0xFF2A2D33));
-      c.drawCircle(p - const Offset(1, 1), 2, Paint()..color = Colors.white24);
-    }
-    // charnières
-    for (final dy in [-0.7, 0.7]) {
+    final art = VaultArt.door;
+    if (art != null) {
+      // porte illustrée : le cadran se loge dans le hublot du milieu
+      final src =
+          Rect.fromLTWH(0, 0, art.width.toDouble(), art.height.toDouble());
+      c.drawImageRect(art, src, frame.outerRect.inflate(4),
+          Paint()..filterQuality = FilterQuality.medium);
+      c.save();
+      c.translate(cx, cy);
+      c.scale(.58);
+      c.translate(-cx, -cy);
+    } else {
       c.drawRRect(
-          RRect.fromRectAndRadius(
-              Rect.fromCenter(
-                  center: Offset(door.left + 4, cy + dy * R),
-                  width: 18,
-                  height: R * 0.35),
-              const Radius.circular(4)),
-          Paint()..color = const Color(0xFF2B2E34));
+          door,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF9DA2AA), Color(0xFF5B6068), Color(0xFF373B42)],
+            ).createShader(door.outerRect));
+      // rivets
+      for (var i = 0; i < 16; i++) {
+        final a = i / 16 * 2 * pi;
+        final p = Offset(cx + cos(a) * R * 1.08, cy + sin(a) * R * 1.0);
+        c.drawCircle(p, 4, Paint()..color = const Color(0xFF2A2D33));
+        c.drawCircle(
+            p - const Offset(1, 1), 2, Paint()..color = Colors.white24);
+      }
+      // charnières
+      for (final dy in [-0.7, 0.7]) {
+        c.drawRRect(
+            RRect.fromRectAndRadius(
+                Rect.fromCenter(
+                    center: Offset(door.left + 4, cy + dy * R),
+                    width: 18,
+                    height: R * 0.35),
+                const Radius.circular(4)),
+            Paint()..color = const Color(0xFF2B2E34));
+      }
+      c.save();
     }
     // molette
     c.drawCircle(
@@ -280,6 +320,7 @@ class _VaultPainter extends CustomPainter {
         R * 0.34,
         lit,
         weight: FontWeight.w900);
+    c.restore(); // cadran (échelle)
     c.restore();
     // repère au-dessus de la molette
     final tip = Offset(cx, cy - R * 0.84);

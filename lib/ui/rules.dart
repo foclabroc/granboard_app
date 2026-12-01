@@ -990,6 +990,30 @@ String practiceRules(PracticeSettings s) {
         '- Après 30 manches : le plus de billes empochées, puis le moins de '
             'fléchettes.',
       ],
+    PracticeKind.wallBreaker => [
+        '# BUT',
+        'Casser le plus de mur en ${plural(s.roundsOrDefault, 'manche')}.',
+        '# LE MUR',
+        '- À chaque tour, tu reçois un mur neuf de ${kWallCols * kWallRows} '
+            'briques et tu as 3 boulets.',
+        '- L\'endroit visé sur la cible est l\'endroit touché sur le mur : '
+            'en haut à gauche de la cible = en haut à gauche du mur, le bull '
+            'au milieu.',
+        '# LA TAILLE DU TROU',
+        '- Simple : 1 brique et 1 éclat à côté.',
+        '- Double : une croix de 5 briques.',
+        '- Triple et 25 : un carré de 3 × 3.',
+        '- Bull : un gros trou en losange de 13 briques.',
+        '# LES BLOCS SPÉCIAUX (DÈS LA MANCHE 2)',
+        '- Fer : 2 coups, ou un seul coup de double, triple ou bull.',
+        '- Explosif : saute et casse les 4 briques autour (réactions en '
+            'chaîne !).',
+        '# POINTS',
+        '- Brique 10, fer 30, explosif 20.',
+        '- Mur entièrement détruit : +100 (ton tour s\'arrête).',
+        '# FIN',
+        '- Après la dernière manche, le plus de points gagne.',
+      ],
     PracticeKind.zombies => [
         '# BUT',
         'Ensemble, tenir ${plural(s.goalOrDefault, 'vague')} sans que la '

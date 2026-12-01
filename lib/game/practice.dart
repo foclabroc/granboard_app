@@ -70,6 +70,8 @@ enum PracticeKind {
   snooker,
   pool,
   zombies,
+  // v0.6.40
+  wallBreaker,
 }
 
 /// Réglages proposés pour chaque jeu.
@@ -295,7 +297,11 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
       goalLabel: 'Traversée',
       goals: [0, 1, 2],
       defaultGoal: 0,
-      goalNames: {0: 'Horizontale (11 → 6)', 1: 'Verticale (20 → 3)', 2: 'Au hasard'},
+      goalNames: {
+        0: 'Horizontale (11 → 6)',
+        1: 'Verticale (20 → 3)',
+        2: 'Au hasard'
+      },
       party: true),
   PracticeKind.tugOfWar: PracticeInfo('Tir à la corde',
       'Joueur 1 (et 3, 5…) tire à gauche, joueur 2 (et 4, 6…) à droite : chaque point marqué tire la corde vers ton camp. Le premier camp qui l\'amène à son but gagne.',
@@ -306,9 +312,7 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
       minPlayers: 2),
   PracticeKind.vault: PracticeInfo('Coffre-fort',
       'Chaque manche, un code de 10 à 50 (le même pour tous). Fais-le descendre à 0 pile en 3 fléchettes (valeur × multiplicateur) : tu pilles le coffre et gagnes le code. En dessous de 0, ou pas à 0 : alarme, rien.',
-      rounds: [5, 10, 15],
-      defaultRounds: 10,
-      party: true),
+      rounds: [5, 10, 15], defaultRounds: 10, party: true),
   PracticeKind.fightClub: PracticeInfo('Fight Club',
       'Chaque combattant a 3 numéros. Touche ceux d\'un adversaire pour le frapper (10 × multiplicateur), les tiens pour te soigner (5 ×). Bull : onde de choc sur tous les adversaires (5 ou 10). Le dernier debout gagne.',
       goalLabel: 'Points de vie',
@@ -319,9 +323,7 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
       maxPlayers: 4),
   PracticeKind.connect4: PracticeInfo('Puissance 4',
       'Le numéro touché choisit la colonne : 1-8-15, 2-9-16, 3-10-17, 4-11-18, 5-12-19, 6-13-20, 7-14-bull. Chaque fléchette pose un pion ; colonne pleine = fléchette perdue. Le premier qui aligne 4 pions gagne.',
-      party: true,
-      minPlayers: 2,
-      maxPlayers: 2),
+      party: true, minPlayers: 2, maxPlayers: 2),
   PracticeKind.snakesLadders: PracticeInfo('Serpents et échelles',
       'C\'est l\'anneau qui fait avancer, pas le numéro : bull 6, 25 5, simple extérieur 4, triple 3, simple intérieur 2, double 1. Échelle : on monte, serpent : on descend. Case 100 pile pour gagner (sinon on rebondit).',
       party: true),
@@ -350,9 +352,7 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
       maxPlayers: 2),
   PracticeKind.snooker: PracticeInfo('Snooker',
       'Une rouge (1 à 15, 1 point), puis une couleur : 16 jaune 2, 17 verte 3, 18 marron 4, 19 bleue 5, 20 rose 6, bull noire 7. Les 15 rouges empochées : les couleurs dans l\'ordre. Raté ou mauvaise bille = faute (4 points ou plus à l\'adversaire), tour fini.',
-      party: true,
-      minPlayers: 2,
-      maxPlayers: 2),
+      party: true, minPlayers: 2, maxPlayers: 2),
   PracticeKind.pool: PracticeInfo('8 Ball Pool',
       'Tu as 7 billes (7 numéros). Tant que tu en empoches une, tu gardes la main ; un raté finit ton tour. Tes 7 billes empochées : le bull (la 8) pour gagner.',
       party: true,
@@ -366,6 +366,9 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
       defaultGoal: 12,
       party: true,
       maxPlayers: 4),
+  PracticeKind.wallBreaker: PracticeInfo('Casse-mur',
+      'À chaque tour, un mur neuf et 3 boulets : l\'endroit visé sur la cible est l\'endroit touché sur le mur. Simple = 1 brique + 1 éclat, double = croix, triple et 25 = carré 3 × 3, bull = gros trou. Dès la manche 2 : blocs de fer (2 coups) et explosifs (font sauter autour). Mur entièrement détruit : +100.',
+      rounds: [3, 5, 8], defaultRounds: 5, party: true),
   PracticeKind.timeAttack: PracticeInfo('Contre la montre',
       'Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours (de « suivant » à ta dernière fléchette). Bust = retour au score de début de manche. Le meilleur temps gagne.',
       goalLabel: 'Départ',
@@ -380,7 +383,9 @@ String practiceScoreText(String? kind, num v) {
     return v <= -100000 ? '—' : formatChrono(-v * 1000);
   }
   if (kind == PracticeKind.cross.name) {
-    return v > kCrossSteps ? plural(1000 - v.toInt(), 'fléchette') : '${v.toInt()}/$kCrossSteps';
+    return v > kCrossSteps
+        ? plural(1000 - v.toInt(), 'fléchette')
+        : '${v.toInt()}/$kCrossSteps';
   }
   return '${v.toInt()}';
 }
@@ -891,6 +896,7 @@ abstract class PracticeRules {
         PracticeKind.snooker => _Snooker(s),
         PracticeKind.pool => _Pool(s),
         PracticeKind.zombies => _Zombies(s),
+        PracticeKind.wallBreaker => _Wall(s),
         PracticeKind.timeAttack => _TimeAttack(s),
       };
 
@@ -3455,7 +3461,8 @@ class _GrandPrix extends PracticeRules {
     if (now == p && before != p) {
       t.note = '${g.players[p].name.toUpperCase()} PREND LA TÊTE !';
     } else if (length - st.score <= 2 && gain > 0 && n != 25) {
-      t.note = 'PLUS QUE ${length - st.score} ${length - st.score > 1 ? 'CASES' : 'CASE'}';
+      t.note =
+          'PLUS QUE ${length - st.score} ${length - st.score > 1 ? 'CASES' : 'CASE'}';
     }
   }
 
@@ -3464,7 +3471,8 @@ class _GrandPrix extends PracticeRules {
     final d = g.stateOf(b).score.compareTo(g.stateOf(a).score);
     if (d != 0) return d;
     // à égalité de case : celui qui a fini (ou y est arrivé) avant
-    final ra = g.stateOf(a).doneRound ?? 1 << 20, rb = g.stateOf(b).doneRound ?? 1 << 20;
+    final ra = g.stateOf(a).doneRound ?? 1 << 20,
+        rb = g.stateOf(b).doneRound ?? 1 << 20;
     return ra.compareTo(rb);
   }
 }
