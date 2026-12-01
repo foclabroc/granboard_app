@@ -1,10 +1,10 @@
 # Reprise du travail — Foclaboard
 
-Mis à jour le 01/12/2026 (v0.6.38). Pour l'historique détaillé et la structure complète : `CLAUDE.md`.
+Mis à jour le 01/12/2026 (v0.6.39). Pour l'historique détaillé et la structure complète : `CLAUDE.md`.
 
 ## Où on en est
 
-- Dernière version poussée : **v0.6.38** (`a50f779`). Builds : lancer GitHub Actions → « APK Android » → « publier ».
+- Dernière version poussée : **v0.6.39** (`21a4d3e`) : icônes 01 / Cricket en écriture stylisée (`tools/icons/text_icons.py`) et intro TV sans écran noir. v0.6.38 (`a50f779`) buildée. Builds : lancer GitHub Actions → « APK Android » → « publier ».
 - SQL de la v0.6.38 : `sql/2026-12-01_ma_page.sql` (à lancer sur le serveur s'il ne l'est pas : sans lui, Ma page n'affiche que les rangs et l'historique).
 - v0.6.38 :
   - **Ma page** (tuile de l'accueil à la place d'Options ; Options est un bouton de la barre du haut à la place de PROFIL) : `PlayerStatsPage` (`stats_page.dart` + `my_page_parts.dart`) en 4 onglets PROGRESSION / STATS / CIBLE / PARTIES, filtres période et jeu, bouton PERSONNALISER (fiche joueur onglet perso). Détail d'une partie : `game_detail_page.dart`. Carte de chaleur : `heat_board.dart`. Fléchettes encodées par `lib/game/throws.dart` et envoyées après `gb_submit` par `gb_game_extra` (RPC `gb_mypage`, `gb_game_detail`, `gb_history` + `gid`).
@@ -29,7 +29,7 @@ Mis à jour le 01/12/2026 (v0.6.38). Pour l'historique détaillé et la structur
 3. **Casse-mur** : en attente de l'avis de foclabroc.
 4. Idée gardée : **mode télécommande** (un 2e téléphone pilote la partie de la tablette reliée à la cible).
 5. À confirmer sur appareil : TV en 720p (si écran noir / mal cadré : couper « Dessin en 720p » depuis le téléphone), lumières de la 3s (contour), vidéos sur la TV TCL, caméra tablette → TV, VDarts.
-6. Icônes Cricket Shanghai / Cross et image de la tuile Ma page : dessinées en Python, à refaire dans Gemini.
+6. Icône Cross et image de la tuile Ma page : dessinées en Python, à refaire dans Gemini si besoin (les icônes 01 / Cricket sont volontairement en écriture).
 7. Cricket 21 (1 à 20 + bull, libre ou dans l'ordre) : proposé, pas demandé.
 
 ## Méthodes
