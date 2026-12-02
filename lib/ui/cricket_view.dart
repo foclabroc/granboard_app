@@ -279,11 +279,8 @@ class _StyleButton extends StatelessWidget {
         onTap: CricketStyle.toggle,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          decoration: BoxDecoration(
-            color: Tv.panel2,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Tv.line),
-          ),
+          decoration: Glass.deco(r: 8, shadow: false),
+          foregroundDecoration: Glass.sheen(8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -381,6 +378,7 @@ class _ColumnsArena extends StatelessWidget {
             border: Border.all(
                 color: active ? color : Tv.line, width: active ? 2 : 1),
           ),
+          foregroundDecoration: Glass.sheen(10),
           child: Opacity(
             opacity: active || g.finished ? 1 : 0.82,
             child: Row(
@@ -591,10 +589,8 @@ class _History extends StatelessWidget {
     ];
     return Container(
       margin: const EdgeInsets.fromLTRB(6, 6, 0, 6),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: Glass.deco(r: 10, shadow: false),
+      foregroundDecoration: Glass.sheen(10),
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,6 +697,7 @@ class _MarksArena extends StatelessWidget {
                 color: color.withValues(alpha: active ? 1 : 0.55),
                 width: active ? 2 : 1.2),
           ),
+          foregroundDecoration: Glass.sheen(8),
           child: Column(
             children: [
               for (var t = 0; t < rows; t++)
@@ -918,6 +915,7 @@ class _MiniBoard extends StatelessWidget {
         aimNumbers: aim,
         dartColor: color,
         skin: PlayerBoards.instance.of(g.currentPlayer.id),
+        ring: PlayerBoards.instance.ringOf(g.currentPlayer.id),
         win: g.finished,
       ),
     );
@@ -937,17 +935,15 @@ class _DartBox extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 3),
-      decoration: BoxDecoration(
-        color: d == null ? Colors.black.withValues(alpha: 0.3) : Tv.panel2,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-            color: useful
-                ? Tv.green
-                : next
-                    ? Tv.gold.withValues(alpha: 0.6)
-                    : Tv.line,
-            width: useful ? 2 : 1),
-      ),
+      decoration: Glass.deco(r: 10, shadow: false).copyWith(
+          border: Border.all(
+              color: useful
+                  ? Tv.green
+                  : next
+                      ? Tv.gold.withValues(alpha: 0.6)
+                      : Tv.line,
+              width: useful ? 2 : 1)),
+      foregroundDecoration: Glass.sheen(10),
       alignment: Alignment.center,
       padding: const EdgeInsets.all(2),
       child: FittedBox(
@@ -1141,10 +1137,8 @@ class MarkPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(
-          canvas,
-          Offset(x0 + cell * i + (cell - tp.width) / 2,
-              (w - tp.height) / 2));
+      tp.paint(canvas,
+          Offset(x0 + cell * i + (cell - tp.width) / 2, (w - tp.height) / 2));
     }
     if (closed) {
       canvas.drawCircle(
@@ -1330,11 +1324,10 @@ class _SideRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-      decoration: BoxDecoration(
-        gradient: Tv.panelGradient,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: won ? Tv.gold : Tv.line, width: won ? 2 : 1),
-      ),
+      decoration: Glass.deco(r: 12, shadow: false).copyWith(
+          border:
+              Border.all(color: won ? Tv.gold : Tv.line, width: won ? 2 : 1)),
+      foregroundDecoration: Glass.sheen(12),
       child: Row(
         children: [
           Text('$rank', style: Tv.title(30, color: medals[rank] ?? Tv.muted)),
@@ -1388,11 +1381,9 @@ class _PlayerStats extends StatelessWidget {
         );
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        gradient: Tv.panelGradient,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: won ? Tv.gold : Tv.line),
-      ),
+      decoration: Glass.deco(r: 12, shadow: false)
+          .copyWith(border: Border.all(color: won ? Tv.gold : Tv.line)),
+      foregroundDecoration: Glass.sheen(12),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [

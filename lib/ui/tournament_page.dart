@@ -391,11 +391,9 @@ class _TournamentCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Tv.panel,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: t?.joined == true ? Tv.gold : Tv.line),
-        ),
+        decoration: Glass.deco(r: 12, shadow: false).copyWith(
+            border: Border.all(color: t?.joined == true ? Tv.gold : Tv.line)),
+        foregroundDecoration: Glass.sheen(12),
         child: Row(
           children: [
             Expanded(
@@ -740,12 +738,10 @@ class _TournamentPageState extends State<TournamentPage> {
                           id: p.key, name: p.name, color: p.color),
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                        decoration: BoxDecoration(
-                          color: Tv.panel,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                              color: p.id == t.owner ? Tv.gold : Tv.line),
-                        ),
+                        decoration: Glass.deco(r: 10, shadow: false).copyWith(
+                            border: Border.all(
+                                color: p.id == t.owner ? Tv.gold : Tv.line)),
+                        foregroundDecoration: Glass.sheen(10),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1108,17 +1104,15 @@ class _MatchCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-        decoration: BoxDecoration(
-          color: mine ? const Color(0xFF14261A) : Tv.panel,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-              color: mine
-                  ? Tv.green
-                  : m.winner != null
-                      ? Tv.gold.withValues(alpha: 0.6)
-                      : Tv.line,
-              width: mine ? 2 : 1),
-        ),
+        decoration: Glass.deco(r: 10, shadow: false).copyWith(
+            border: Border.all(
+                color: mine
+                    ? Tv.green
+                    : m.winner != null
+                        ? Tv.gold.withValues(alpha: 0.6)
+                        : Tv.line,
+                width: mine ? 2 : 1)),
+        foregroundDecoration: Glass.sheen(10),
         child: Column(
           children: [
             line(m.a),

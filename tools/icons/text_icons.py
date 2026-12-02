@@ -1,4 +1,7 @@
-"""Icônes 01 / Cricket en écriture stylisée (v0.6.39)."""
+"""Icônes 01 / Cricket en écriture stylisée (v0.6.39), fioritures v0.6.42 :
+cible en filigrane, cadre fin à coins ornés, filets à losange autour du
+texte, étincelles ; fléchette en travers (01) ou marques / X Ⓧ (Cricket)."""
+import math
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
@@ -40,6 +43,114 @@ def background(col):
     im = Image.composite(Image.new('RGB', (S, S), mix(col, (255, 255, 255), .3)), im, hl)
     return im
 
+
+def board_watermark(col):
+    """Cible en filigrane derrière le texte (segments, anneaux)."""
+    lay = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    cx, cy, R = S / 2, S * .46, S * .47
+    c1 = mix(col, (255, 255, 255), .35)
+    for i in range(20):
+        if i % 2:
+            continue
+        a0 = math.radians(-99 + i * 18)
+        a1 = a0 + math.radians(18)
+        pts = [(cx, cy)] + [(cx + R * math.cos(a0 + (a1 - a0) * k / 8),
+                             cy + R * math.sin(a0 + (a1 - a0) * k / 8)) for k in range(9)]
+        d.polygon(pts, fill=c1 + (16,))
+    for rr, w, a in ((1, 3, 60), (.86, 2, 46), (.63, 2, 40), (.49, 2, 40), (.12, 2, 50)):
+        d.ellipse([cx - R * rr, cy - R * rr, cx + R * rr, cy + R * rr],
+                  outline=c1 + (a,), width=w)
+    return lay.filter(ImageFilter.GaussianBlur(1.2))
+
+def frame(col):
+    """Cadre fin intérieur, coins ornés de petits losanges."""
+    lay = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    c = mix(col, (255, 255, 255), .55) + (110,)
+    m = 22
+    d.rounded_rectangle([m, m, S - m, S - m], radius=34, outline=c, width=3)
+    for x, y in ((m + 10, m + 10), (S - m - 10, m + 10), (m + 10, S - m - 10), (S - m - 10, S - m - 10)):
+        k = 9
+        d.polygon([(x, y - k), (x + k, y), (x, y + k), (x - k, y)], fill=c)
+    return lay
+
+def flourish(m, col):
+    """Filets effilés + losange au milieu, au-dessus et au-dessous du texte."""
+    box = m.getbbox() or (0, 0, S, S)
+    lay = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    c = mix(col, (255, 255, 255), .7)
+    half = min(S * .36, (box[2] - box[0]) * .55)
+    for y in (box[1] - 26, box[3] + 26):
+        if y < 46 or y > S - 46:
+            continue
+        cx = S / 2
+        for side in (-1, 1):
+            for k in range(40):
+                t = k / 40
+                x0 = cx + side * (18 + half * t)
+                x1 = cx + side * (18 + half * (t + 1 / 40))
+                w = max(1, int(5 * (1 - t)))
+                d.line([(x0, y), (x1, y)], fill=c + (int(230 * (1 - t) + 20),), width=w)
+            d.ellipse([cx + side * (half + 26) - 4, y - 4, cx + side * (half + 26) + 4, y + 4], fill=c + (150,))
+        k = 11
+        d.polygon([(cx, y - k), (cx + k, y), (cx, y + k), (cx - k, y)], fill=c + (255,))
+        d.polygon([(cx, y - 5), (cx + 5, y), (cx, y + 5), (cx - 5, y)], fill=col + (255,))
+    return lay
+
+def sparkle(lay, x, y, r, a=255):
+    d = ImageDraw.Draw(lay)
+    w = r * .22
+    d.polygon([(x, y - r), (x + w, y - w), (x + r, y), (x + w, y + w), (x, y + r),
+               (x - w, y + w), (x - r, y), (x - w, y - w)], fill=(255, 255, 255, a))
+
+def sparkles(m):
+    box = m.getbbox() or (0, 0, S, S)
+    lay = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    sparkle(lay, box[2] - 14, box[1] + 10, 30)
+    sparkle(lay, box[0] + 30, box[3] - 8, 18, 200)
+    sparkle(lay, box[2] - 60, box[3] + 4, 12, 170)
+    glow = lay.filter(ImageFilter.GaussianBlur(6))
+    return Image.alpha_composite(glow, lay)
+
+def dart(col):
+    """Fléchette en travers, derrière le texte (01)."""
+    lay = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    c = mix(col, (255, 255, 255), .45)
+    # fût le long de la diagonale bas gauche → haut droit
+    ang = math.radians(-32)
+    ux, uy = math.cos(ang), math.sin(ang)
+    px, py = -uy, ux
+    cx, cy = S * .5, S * .5
+    def at(t, o=0):
+        return (cx + ux * t + px * o, cy + uy * t + py * o)
+    d.polygon([at(150, 0), at(118, -9), at(-40, -9), at(-40, 9), at(118, 9)], fill=c + (115,))
+    d.polygon([at(-40, -6), at(-150, -6), at(-150, 6), at(-40, 6)], fill=c + (95,))
+    for s_ in (-1, 1):
+        d.polygon([at(-110, 0), at(-215, s_ * 44), at(-232, s_ * 40), at(-150, 0)], fill=c + (100,))
+    d.polygon([at(150, 0), at(200, 0), at(150, 3)], fill=c + (90,))
+    return lay.filter(ImageFilter.GaussianBlur(.8))
+
+def marks(col):
+    """Marques du Cricket « / X Ⓧ » en bas."""
+    lay = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    c = mix(col, (255, 255, 255), .6) + (200,)
+    y, k, w = S - 58, 15, 6
+    xs = (S / 2 - 64, S / 2, S / 2 + 64)
+    x = xs[0]
+    d.line([(x - k, y + k), (x + k, y - k)], fill=c, width=w)
+    x = xs[1]
+    d.line([(x - k, y + k), (x + k, y - k)], fill=c, width=w)
+    d.line([(x - k, y - k), (x + k, y + k)], fill=c, width=w)
+    x = xs[2]
+    d.line([(x - k, y + k), (x + k, y - k)], fill=c, width=w)
+    d.line([(x - k, y - k), (x + k, y + k)], fill=c, width=w)
+    d.ellipse([x - k - 8, y - k - 8, x + k + 8, y + k + 8], outline=c, width=w - 1)
+    return lay
+
 def fit_font(lines, maxw, maxh):
     size = 400
     while size > 20:
@@ -69,9 +180,17 @@ def text_mask(lines, f, skew=.16):
 
 def render(key, lines, col):
     bg = background(col).convert('RGBA')
+    bg = Image.alpha_composite(bg, board_watermark(col))
+    bg = Image.alpha_composite(bg, dart(col) if key.startswith('x01') else marks(col))
+    bg = Image.alpha_composite(bg, frame(col))
     long_ = max(len(l) for l in lines)
-    f = fit_font(lines, S * (.86 if long_ > 3 else .78), S * (.70 if len(lines) > 2 else .62 if len(lines) > 1 else .50))
+    cricket = key.startswith('cr_')
+    f = fit_font(lines, S * (.80 if long_ > 3 else .74),
+                 S * (.58 if len(lines) > 2 else .52 if len(lines) > 1 else .44))
     m = text_mask(lines, f)
+    if cricket:  # remonté un peu : les marques sont en bas
+        m = ImageChops.offset(m, 0, -16)
+    bg = Image.alpha_composite(bg, flourish(m, col))
     # lueur de la couleur du jeu
     glow = Image.new('RGBA', (S, S), col + (0,))
     glow.putalpha(m.filter(ImageFilter.GaussianBlur(22)).point(lambda v: int(v * .9)))
@@ -103,6 +222,7 @@ def render(key, lines, col):
     ImageDraw.Draw(shine).rectangle([0, 0, S, S * .47], fill=70)
     shine = ImageChops.multiply(shine, m.filter(ImageFilter.MinFilter(7)))
     bg = Image.alpha_composite(bg, Image.merge('RGBA', (*[Image.new('L', (S, S), 255)] * 3, shine)))
+    bg = Image.alpha_composite(bg, sparkles(m))
     return bg.convert('RGB').resize((OUT, OUT), Image.LANCZOS)
 
 if __name__ == '__main__':

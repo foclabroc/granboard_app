@@ -741,11 +741,8 @@ class _GamePageState extends State<GamePage> {
               ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Tv.panel2,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Tv.line),
-              ),
+              decoration: Glass.deco(r: 8, shadow: false),
+              foregroundDecoration: Glass.sheen(8),
               child: Column(
                 children: [
                   Text('MANCHE', style: Tv.label(9)),
@@ -1159,6 +1156,7 @@ class GameLayout extends StatelessWidget {
                     win: game.finished && game.endReason == EndReason.checkout,
                     dartColor: _colorOf(game.currentPlayer),
                     skin: PlayerBoards.instance.of(game.currentPlayer.id),
+                    ring: PlayerBoards.instance.ringOf(game.currentPlayer.id),
                     targets: game.checkoutOptions.isEmpty
                         ? const []
                         : targetHits(game.checkoutOptions.first.first),
@@ -1243,14 +1241,16 @@ class _CurrentPanel extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       margin: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+      // verre, liseré à la couleur du joueur
       decoration: BoxDecoration(
         gradient: Tv.panelGradient,
         borderRadius: BorderRadius.circular(16),
-        border: Border(top: BorderSide(color: accent, width: 4)),
+        border: Border.all(color: accent.withValues(alpha: .75), width: 1.5),
         boxShadow: [
-          BoxShadow(color: accent.withValues(alpha: 0.15), blurRadius: 20),
+          BoxShadow(color: accent.withValues(alpha: 0.25), blurRadius: 18),
         ],
       ),
+      foregroundDecoration: Glass.sheen(16),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1785,12 +1785,10 @@ class _BarButton extends StatelessWidget {
       color: Colors.transparent,
       child: Ink(
         height: compact ? 48 : 60,
-        decoration: BoxDecoration(
-          gradient: primary && enabled ? Tv.goldGradient : null,
-          color: primary && !enabled ? Tv.goldDark : null,
-          borderRadius: BorderRadius.circular(12),
-          border: primary ? null : Border.all(color: Tv.line, width: 1.5),
-        ),
+        decoration: primary
+            ? Glass.deco(
+                r: 14, tint: enabled ? Tv.gold : Tv.goldDark, shadow: false)
+            : Glass.deco(r: 14, shadow: false),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,

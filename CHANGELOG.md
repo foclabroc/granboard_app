@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6.42
+
+- **Nouveau jeu Party : Tir aux canards** (1 à 8 joueurs, 5, 10 ou 15 manches). Stand de fête foraine : 3 rangées de canards numérotés défilent sur l'eau et avancent d'une place après chaque fléchette. Simple du numéro = canard de devant (10), double = milieu (20), triple = fond (30) ; canard d'or = points doublés, bull = tous les canards d'or (sinon 25) ; 3 canards dans le tour = CARTON PLEIN +30. Canards qui basculent dans une pluie de plumes, éclaboussures, ampoules qui clignotent. Sur la cible, les cases des canards présents s'allument.
+- **Nouveau jeu Party : Envahisseurs** (coopératif, 1 à 8 joueurs, 3, 5 ou 8 vagues). Les envahisseurs descendent en 8 colonnes numérotées : simple = le plus bas de la colonne, double = les 2 plus bas, triple = LASER sur toute la colonne ; 25 = soucoupe (+100, un tour sur 3), bull = bombe. Un cran plus bas après chaque tour ; au sol, la base perd un bouclier (3). Créatures en pixels animées, canon à la couleur du joueur, explosions, sol qui clignote rouge quand ils approchent.
+- **Visuels illustrés** de ces 2 jeux : vrai stand de fête foraine (auvent rayé, ampoules, rideau étoilé, 3 rangées de vagues en bois dont les canards dépassent), canards et canard d'or illustrés avec leur numéro sur la cible ; ciel étoilé avec planète à anneaux et ville futuriste, envahisseurs illustrés (cyclope, méduse, crabe-robot) et soucoupe volante ; nouvelles icônes.
+- **Sons de ces 2 jeux** (Pixabay) : carabine à bouchon, cible en métal qui sonne, couac de canard en plastique, éclaboussure, clochette ; tir laser, gros laser, explosions 8 bits, soucoupe qui arrive.
+- **Habillage « verre »** (maquette liquid glass, version allégée choisie pour la TV et le téléphone) : panneaux, tuiles de l'accueil et de la mosaïque, colonnes des réglages, bandeaux, lignes de score, boutons de partie et fiche joueur en verre transparent (le fond illustré passe au travers), liseré blanc, reflet clair en haut et ombre en bas ; ligne choisie, joueur en cours et boutons principaux en verre teinté avec un halo. Pas de flou (trop lourd pour la TV). Menus, dialogues et fenêtres du bas gardent un fond plein.
+- **Verre partout** : aussi les classements, Ma page, les tournois, les cartes En ligne et Salons, les résultats, le Cricket classique et les bandeaux des scènes Party.
+- **Cible et animation du contour propres à chaque joueur** : Ma page › Personnaliser › « Anim. contour » choisit l'animation de ce joueur (« Par défaut » = le réglage général des Options) ; elle est gardée sur son compte avec sa cible, le suit sur tous les téléphones et la TV, et s'affiche pendant son tour.
+- **Icônes 01 et Cricket plus travaillées** : cible en filigrane, cadre fin aux coins ornés, filets à losange autour du nom, étincelles, fléchette en travers (01) et marques / X Ⓧ (Cricket).
+
 ## v0.6.41
 
 - **Poker Darts, retours de la 1re partie** : l'as, le valet, la dame et le roi sont posés sur le 1, le 11, le 12 et le 13 de la cible ; l'abattage reste affiché jusqu'à la 1re fléchette de la donne suivante (4,5 s au moins), le joueur virtuel attend 9 s avant de relancer ; cartes de l'abattage qui ne passent plus sous « MEILLEURE MAIN ».

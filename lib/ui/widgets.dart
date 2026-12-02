@@ -185,11 +185,10 @@ class ScoreRow extends StatelessWidget {
           height: height,
           margin: EdgeInsets.symmetric(
               horizontal: narrow ? 4 : 10, vertical: small ? 2 : 3),
-          decoration: BoxDecoration(
-            color: current ? const Color(0xFF2A2210) : Tv.panel,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: current ? Tv.gold : Tv.line),
-          ),
+          decoration: current
+              ? Glass.deco(r: 12, tint: color, selected: true, shadow: false)
+              : Glass.deco(r: 12, shadow: false),
+          foregroundDecoration: Glass.sheen(12),
           clipBehavior: Clip.antiAlias,
           child: Row(
             children: [

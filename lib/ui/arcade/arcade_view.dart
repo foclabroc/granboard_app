@@ -7,7 +7,9 @@ import '../../game/practice.dart';
 import 'bowls_scene.dart';
 import 'conqueror_scene.dart';
 import 'connect4_scene.dart';
+import 'duck_scene.dart';
 import 'fight_scene.dart';
+import 'invaders_scene.dart';
 import 'poker_scene.dart';
 import 'pool_scene.dart';
 import 'snakes_scene.dart';
@@ -38,6 +40,8 @@ Widget? arcadeScene(PracticeGame g, Color Function(int) colorOf) {
     PracticeKind.zombies => ZombiesScene(key: key, game: g, colorOf: colorOf),
     PracticeKind.wallBreaker => WallScene(key: key, game: g, colorOf: colorOf),
     PracticeKind.pokerDarts => PokerScene(key: key, game: g, colorOf: colorOf),
+    PracticeKind.duckShoot => DuckScene(key: key, game: g, colorOf: colorOf),
+    PracticeKind.invaders => InvadersScene(key: key, game: g, colorOf: colorOf),
     _ => null,
   };
 }

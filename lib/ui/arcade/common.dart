@@ -108,6 +108,47 @@ void arcadeSounds(PracticeGame g, Map<String, dynamic> e) {
       } else if (type == 'miss') {
         arcadeSfx('thud', volume: .4);
       }
+    case PracticeKind.duckShoot:
+      // carabine à bouchon, puis le canard touché (ding + couac) ou l'eau
+      arcadeSfx('dk_cork', volume: .9);
+      switch (type) {
+        case 'shot':
+          arcadeSfx('dk_ding', volume: .7, delayMs: 90);
+          arcadeSfx('dk_quack', volume: .8, delayMs: 220);
+          if (e['full'] == true) arcadeSfx('dk_bell', delayMs: 500);
+        case 'splash':
+          if (e['bull'] == true) {
+            arcadeSfx('dk_bell', volume: .7, delayMs: 120);
+          } else {
+            arcadeSfx('dk_splash', volume: .7, delayMs: 120);
+          }
+      }
+    case PracticeKind.invaders:
+      switch (type) {
+        case 'shot':
+          arcadeSfx('iv_laser', volume: .7);
+          if ((e['ids'] as List?)?.isNotEmpty ?? false) {
+            arcadeSfx('iv_boom', volume: .7, delayMs: 110);
+          }
+        case 'laser':
+          arcadeSfx('iv_laser2', volume: .8);
+          if ((e['ids'] as List?)?.isNotEmpty ?? false) {
+            arcadeSfx('iv_boom', volume: .8, delayMs: 160);
+          }
+        case 'bomb':
+          arcadeSfx('iv_bigboom', volume: .9);
+        case 'ufo':
+          arcadeSfx('iv_laser', volume: .7);
+          arcadeSfx('iv_bigboom', volume: .8, delayMs: 110);
+        case 'nocol' || 'miss':
+          arcadeSfx('iv_laser', volume: .4);
+        case 'land':
+          arcadeSfx('alarm', volume: .7);
+          arcadeSfx('iv_bigboom', volume: .9);
+        case 'march':
+          if (e['ufo'] == true) arcadeSfx('iv_ufo', volume: .6);
+      }
+      if (e['clear'] == true) arcadeSfx('levelup', delayMs: 500);
     default:
       return;
   }
@@ -442,19 +483,10 @@ class ScoreStrip extends StatelessWidget {
               duration: const Duration(milliseconds: 300),
               margin: const EdgeInsets.symmetric(horizontal: 2),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [
-                  colorOf(i).withValues(
-                      alpha: i == g.current && !g.finished ? 0.75 : 0.35),
-                  Colors.black.withValues(alpha: 0.55),
-                ]),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                    color: i == g.current && !g.finished
-                        ? Colors.white
-                        : colorOf(i).withValues(alpha: 0.6),
-                    width: i == g.current && !g.finished ? 1.6 : 1),
-              ),
+              // verre teinté à la couleur du joueur (v0.6.42)
+              decoration: Band.deco(colorOf(i),
+                  selected: i == g.current && !g.finished, r: 10),
+              foregroundDecoration: Glass.sheen(10),
               child: LayoutBuilder(builder: (context, c) {
                 final roomy = c.maxWidth > 110;
                 return Row(

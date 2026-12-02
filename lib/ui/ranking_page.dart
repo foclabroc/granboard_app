@@ -306,11 +306,9 @@ class _TopListState extends State<_TopList> {
                 child: Container(
                   height: 50,
                   margin: const EdgeInsets.symmetric(vertical: 3),
-                  decoration: BoxDecoration(
-                    color: me ? const Color(0xFF2A2210) : Tv.panel,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: me ? Tv.gold : Tv.line),
-                  ),
+                  decoration: Glass.deco(r: 10, shadow: false).copyWith(
+                      border: Border.all(color: me ? Tv.gold : Tv.line)),
+                  foregroundDecoration: Glass.sheen(10),
                   clipBehavior: Clip.antiAlias,
                   child: Row(
                     children: [

@@ -414,7 +414,9 @@ class GameFx {
         final said = const {
           PracticeKind.zombies,
           PracticeKind.wallBreaker,
-          PracticeKind.pokerDarts
+          PracticeKind.pokerDarts,
+          PracticeKind.duckShoot,
+          PracticeKind.invaders
         }.contains(g.settings.kind)
             ? ''
             : '$cible${_speakable(g.targetLabel)}';

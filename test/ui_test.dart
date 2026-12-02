@@ -100,8 +100,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     final state = tester.state(find.byType(GamePage)) as dynamic;
     for (var i = 0; i < 3; i++) {
-      BoardService.instance
-          .injectFrame(GranBoardDecoder.frameFor(5, Ring.singleOuter)!.codeUnits);
+      BoardService.instance.injectFrame(
+          GranBoardDecoder.frameFor(5, Ring.singleOuter)!.codeUnits);
       await tester.pump(const Duration(milliseconds: 300));
     }
     expect(find.byKey(const ValueKey('auto-next')), findsOneWidget);
@@ -116,8 +116,8 @@ void main() {
     // coupé : on attend « Suivant »
     await AutoNext.set(false);
     for (var i = 0; i < 3; i++) {
-      BoardService.instance
-          .injectFrame(GranBoardDecoder.frameFor(5, Ring.singleOuter)!.codeUnits);
+      BoardService.instance.injectFrame(
+          GranBoardDecoder.frameFor(5, Ring.singleOuter)!.codeUnits);
       await tester.pump(const Duration(milliseconds: 300));
     }
     await tester.pump(const Duration(seconds: 7));
@@ -310,7 +310,8 @@ void main() {
     expect(find.byKey(const ValueKey('pane-games')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('tab-perso')));
     await tester.pump();
-    expect(find.text('Par défaut'), findsOneWidget);
+    // cible et animation du contour : « Par défaut »
+    expect(find.text('Par défaut'), findsNWidgets(2));
     expect(find.text('RETIRER'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('player-board')));
     await tester.pumpAndSettle();
@@ -321,6 +322,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sheet-close')));
     await tester.pumpAndSettle();
     expect(find.text('Néon'), findsOneWidget);
+    // animation du contour propre au joueur : la cible est gardée
+    await tester.tap(find.byKey(const ValueKey('player-ring')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.ensureVisible(find.byKey(const ValueKey('ring-turbo')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey('ring-turbo')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(PlayerBoards.instance.ringOf(p.key)?.id, 'turbo');
+    expect(PlayerBoards.instance.of(p.key), BoardSkin.neon);
+    expect(MediaStore.instance.boardOf(p.key), 'neon__turbo');
+    await tester.tap(find.byKey(const ValueKey('sheet-close')));
+    await tester.pump(const Duration(milliseconds: 400));
 
     await tester.pumpWidget(app(GamePage(
       settings: const X01Settings(startScore: 301),
@@ -513,7 +527,12 @@ void main() {
         'n': 3,
         'players': [
           {'token': p.token, 'won': i % 3 == 0, 'darts': 30, 'points': 100},
-          {'token': kyky['token'], 'won': i % 3 != 0, 'darts': 30, 'points': 90},
+          {
+            'token': kyky['token'],
+            'won': i % 3 != 0,
+            'darts': 30,
+            'points': 90
+          },
         ],
       });
     }
@@ -522,8 +541,7 @@ void main() {
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.scrollUntilVisible(
-        find.text('HISTORIQUE DES PARTIES'), 300,
+    await tester.scrollUntilVisible(find.text('HISTORIQUE DES PARTIES'), 300,
         scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('avec Kyky, 1 invité · gagnée par Kyky'),
         findsWidgets);

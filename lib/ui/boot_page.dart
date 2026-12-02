@@ -73,7 +73,8 @@ class _BootGateState extends State<BootGate> {
       // 1. Annonces (le plus long, seulement après une mise à jour qui
       //    change les voix)
       _set(0.02, 'Préparation des annonces…');
-      await audio.prepareVoiceFiles((p) => _set(0.02 + p * 0.68, 'Préparation des annonces…'));
+      await audio.prepareVoiceFiles(
+          (p) => _set(0.02 + p * 0.68, 'Préparation des annonces…'));
       // 2. Bruitages et sons des joueurs
       _set(0.72, 'Préparation des sons…');
       await audio.prepareSounds();

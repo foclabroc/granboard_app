@@ -131,12 +131,10 @@ Future<bool?> askDouble(BuildContext context, String opponent) =>
                       child: Container(
                         height: 130,
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Tv.panel2,
-                          borderRadius: BorderRadius.circular(14),
-                          border:
-                              Border.all(color: Tv.gold.withValues(alpha: 0.6)),
-                        ),
+                        decoration: Glass.deco(r: 14, shadow: false).copyWith(
+                            border: Border.all(
+                                color: Tv.gold.withValues(alpha: 0.6))),
+                        foregroundDecoration: Glass.sheen(14),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -548,8 +546,8 @@ class _OnlinePageState extends State<OnlinePage> {
           padding: const EdgeInsets.only(right: 6),
           child: Material(
             color: on ? Tv.gold : Colors.black.withValues(alpha: 0.35),
-            shape: StadiumBorder(
-                side: BorderSide(color: on ? Tv.gold : Tv.line)),
+            shape:
+                StadiumBorder(side: BorderSide(color: on ? Tv.gold : Tv.line)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: ValueKey('people-$id'),
@@ -887,11 +885,9 @@ class _OnlinePageState extends State<OnlinePage> {
       key: ValueKey('person-${p.id}'),
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(8, 6, 0, 6),
-      decoration: BoxDecoration(
-        gradient: Tv.panelGradient,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: hot ? Tv.green : Tv.line),
-      ),
+      decoration: Glass.deco(r: 12, shadow: false)
+          .copyWith(border: Border.all(color: hot ? Tv.green : Tv.line)),
+      foregroundDecoration: Glass.sheen(12),
       child: Row(
         children: [
           Opacity(
@@ -983,11 +979,9 @@ class _OnlinePageState extends State<OnlinePage> {
       key: ValueKey('date-${d.id}'),
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(10, 4, 2, 4),
-      decoration: BoxDecoration(
-        color: Tv.panel,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: wait ? Tv.green : Tv.line),
-      ),
+      decoration: Glass.deco(r: 10, shadow: false)
+          .copyWith(border: Border.all(color: wait ? Tv.green : Tv.line)),
+      foregroundDecoration: Glass.sheen(10),
       child: Row(
         children: [
           Expanded(

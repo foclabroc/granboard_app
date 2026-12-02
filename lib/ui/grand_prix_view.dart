@@ -61,6 +61,8 @@ class GrandPrixLayout extends StatelessWidget {
                           key: const ValueKey('gp-board'),
                           skin: PlayerBoards.instance
                               .of(game.players[game.current].id),
+                          ring: PlayerBoards.instance
+                              .ringOf(game.players[game.current].id),
                           size: min(c.maxWidth, c.maxHeight) - 8,
                           hits: [
                             for (final d in t.darts)

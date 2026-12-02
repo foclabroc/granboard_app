@@ -159,11 +159,8 @@ class _MatchResultsPageState extends State<MatchResultsPage> {
                         margin: const EdgeInsets.only(bottom: 6),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Tv.panel,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Tv.line),
-                        ),
+                        decoration: Glass.deco(r: 10, shadow: false),
+                        foregroundDecoration: Glass.sheen(10),
                         child: Row(
                           children: [
                             SizedBox(

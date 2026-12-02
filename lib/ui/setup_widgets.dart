@@ -29,38 +29,35 @@ class SetupBand extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: ClipPath(
-              clipper: _Bevel(),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [Tv.gold, Tv.goldDark]),
-                ),
-                padding: EdgeInsets.only(left: side, right: 40),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Retour',
-                      icon: const Icon(Icons.arrow_back, color: Colors.black),
-                      onPressed: () => Navigator.maybePop(context),
-                    ),
-                    const HomeButton(color: Colors.black),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text.rich(TextSpan(children: [
+            child: GlassBox(
+              radius: 14,
+              shadow: false,
+              margin: EdgeInsets.only(left: 6 + side, top: 2, right: 6),
+              padding: const EdgeInsets.only(right: 12),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Retour',
+                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                  const HomeButton(color: Colors.white),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text.rich(TextSpan(children: [
+                        TextSpan(
+                            text: title.toUpperCase(),
+                            style: Tv.title(24, color: Colors.white)),
+                        if (sub.isNotEmpty)
                           TextSpan(
-                              text: title.toUpperCase(),
-                              style: Tv.title(24, color: Colors.black)),
-                          if (sub.isNotEmpty)
-                            TextSpan(
-                                text: '  ·  ${sub.toUpperCase()}',
-                                style: Tv.title(16, color: Colors.black87)),
-                        ])),
-                      ),
+                              text: '  ·  ${sub.toUpperCase()}',
+                              style: Tv.title(16, color: Tv.goldLight)),
+                      ])),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -70,17 +67,6 @@ class SetupBand extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Bevel extends CustomClipper<Path> {
-  @override
-  Path getClip(Size s) => Path()
-    ..lineTo(s.width, 0)
-    ..lineTo(s.width - 28, s.height)
-    ..lineTo(0, s.height)
-    ..close();
-  @override
-  bool shouldReclip(_) => false;
 }
 
 /// Panneau compact du tableau, avec un contenu éventuellement défilant.
@@ -93,13 +79,8 @@ class TableauPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Tv.panel.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Tv.line),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return GlassBox(
+      radius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -171,17 +152,20 @@ class SetupItem extends StatelessWidget {
       this.tint});
 
   Widget _band(Color t) => Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: TileFx(
-          seed: label,
-          radius: 8,
-          shine: .16,
+      padding: const EdgeInsets.only(top: 4),
+      child: TileFx(
+        seed: label,
+        radius: 11,
+        shine: .16,
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: Glass.sheen(11),
           child: Material(
             color: Colors.transparent,
             child: Ink(
-              decoration: Band.deco(t, selected: selected, r: 8),
+              decoration: Band.deco(t, selected: selected, r: 11),
               child: InkWell(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(11),
                 onTap: onTap,
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 38),
@@ -227,7 +211,7 @@ class SetupItem extends StatelessWidget {
             ),
           ),
         ),
-      );
+      ));
 
   @override
   Widget build(BuildContext context) {
@@ -473,6 +457,8 @@ const kGameTints = <String, Color>{
   'pr_zombies': Color(0xFF3F9E44),
   'pr_wallBreaker': Color(0xFFB4532F),
   'pr_pokerDarts': Color(0xFF1F7A4A),
+  'pr_duckShoot': Color(0xFFC0393B),
+  'pr_invaders': Color(0xFF5A3FC0),
 };
 
 /// Couleur de la bande pour l'icône [asset] (null = rampe par défaut).
@@ -544,6 +530,8 @@ IconData practiceIcon(PracticeKind k) => switch (k) {
       PracticeKind.zombies => Icons.coronavirus,
       PracticeKind.wallBreaker => Icons.view_module,
       PracticeKind.pokerDarts => Icons.style,
+      PracticeKind.duckShoot => Icons.flutter_dash,
+      PracticeKind.invaders => Icons.rocket_launch,
     };
 
 IconData x01Icon(int start) => switch (start) {

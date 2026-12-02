@@ -1,9 +1,10 @@
 # Reprise du travail — Foclaboard
 
-Mis à jour le 01/12/2026 (v0.6.41). Pour l'historique détaillé et la structure complète : `CLAUDE.md`.
+Mis à jour le 01/12/2026 (v0.6.42, pas encore poussée). Pour l'historique détaillé et la structure complète : `CLAUDE.md`.
 
 ## Où on en est
 
+- v0.6.42 (préparée le 01/12, pas encore poussée, pas de SQL) : **habillage verre allégé** partout (`Glass` / `GlassBox` dans `theme.dart`), cible + **animation du contour par joueur** (`PlayerBoards` : « cible__animation » dans `gb_media.board`, Ma page › Personnaliser › Anim. contour), icônes 01 / Cricket ornées, **2 nouveaux jeux Party** : **Tir aux canards** (`_Ducks`, `duck_scene.dart`) et **Envahisseurs** (`_Invaders`, `invaders_scene.dart`), illustrés (images Gemini : `DuckArt`, `InvArt`) avec leurs sons Pixabay (`ar_dk_*`, `ar_iv_*`).
 - v0.6.41 (01/12, `05d4e6d` + podium TV après reprise `44d010c` ; la 0.6.40 est buildée) : retours TV de foclabroc : valeurs A/V/D/R sur la cible du Poker, abattage tenu jusqu'à la fléchette suivante, fonds des scènes cuits (`BakedLayer` dans `common.dart`), intro sans flash du jeu (`GameIntro.cover`), TV à l'attente quand l'appli du téléphone est quittée (`TvLink.setPaused`), captures README.
 - v0.6.40 (poussée le 01/12/2026, build pas encore lancé, pas de SQL) : **Poker Darts** (`_Poker` / `pokerHand` dans `arcade_games.dart`, scène `lib/ui/arcade/poker_scene.dart`, images `assets/poker/`, sons `ar_pk_*`, décor de la cible `AnimatedDartboard(decor:)`), **Casse-mur** (`_Wall` en fin de `arcade_games.dart`, `wallCellOf` / `wallShape`, scène `lib/ui/arcade/wall_scene.dart`, fond `assets/arcade/wall.jpg`, sons `ar_cannon|explosion|bricks|clang`), **écran de victoire** (`lib/ui/victory.dart` : `VictoryIntro` posé par `resultsPageFor` et autour d'`OnlineResultsPage`, podium `assets/themes/podium.jpg`, haut des marches `_steps`), porte du **Coffre-fort** (`VaultArt`, `assets/arcade/vault_door.webp`) et **boules** illustrées (`BowlsArt`, `bowl.webp` gris teinté + `jack.webp`).
 - Dernière version poussée avant : **v0.6.39** (`21a4d3e`) : icônes 01 / Cricket en écriture stylisée (`tools/icons/text_icons.py`) et intro TV sans écran noir. v0.6.38 (`a50f779`) buildée. Builds : lancer GitHub Actions → « APK Android » → « publier ».
@@ -26,13 +27,14 @@ Mis à jour le 01/12/2026 (v0.6.41). Pour l'historique détaillé et la structur
 
 ## Prochaines étapes prévues
 
-1. Scènes Party : toutes illustrées depuis la v0.6.39 (Tir à la corde = `TugArt`, autres = fond `ArcadeBackdrop` de `common.dart` + plateau dessiné, Grand Prix = `CarArt`). Pistes : détourer d'autres éléments (coffre, billes…) si foclabroc le demande.
-2. Sons des jeux Party : faits (v0.6.39, `assets/sounds/arcade/`, `arcadeSounds` dans `common.dart`) ; à ajuster selon l'écoute de foclabroc (`tools/arcade_sounds.sh`).
-3. **Casse-mur** : fait en v0.6.40 (règles de la maquette `wall_breaker.html`).
-4. Idée gardée : **mode télécommande** (un 2e téléphone pilote la partie de la tablette reliée à la cible).
-5. À confirmer sur appareil : TV en 720p (si écran noir / mal cadré : couper « Dessin en 720p » depuis le téléphone), lumières de la 3s (contour), vidéos sur la TV TCL, caméra tablette → TV, VDarts.
-6. Les icônes 01 / Cricket sont volontairement en écriture (pas de logo).
-7. Cricket 21 (1 à 20 + bull, libre ou dans l'ordre) : proposé, pas demandé.
+1. Tir aux canards et Envahisseurs : à essayer sur la TV (cadrage des canards dans les vagues, lisibilité des numéros).
+2. Scènes Party : toutes illustrées depuis la v0.6.39 (Tir à la corde = `TugArt`, autres = fond `ArcadeBackdrop` de `common.dart` + plateau dessiné, Grand Prix = `CarArt`). Pistes : détourer d'autres éléments (coffre, billes…) si foclabroc le demande.
+3. Sons des jeux Party : faits (v0.6.39, `assets/sounds/arcade/`, `arcadeSounds` dans `common.dart`) ; à ajuster selon l'écoute de foclabroc (`tools/arcade_sounds.sh`).
+4. **Casse-mur** : fait en v0.6.40 (règles de la maquette `wall_breaker.html`).
+5. Idée gardée : **mode télécommande** (un 2e téléphone pilote la partie de la tablette reliée à la cible).
+6. À confirmer sur appareil : TV en 720p (si écran noir / mal cadré : couper « Dessin en 720p » depuis le téléphone), lumières de la 3s (contour), vidéos sur la TV TCL, caméra tablette → TV, VDarts.
+7. Les icônes 01 / Cricket sont volontairement en écriture (pas de logo).
+8. Cricket 21 (1 à 20 + bull, libre ou dans l'ordre) : proposé, pas demandé.
 
 ## Méthodes
 

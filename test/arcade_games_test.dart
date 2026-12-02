@@ -20,6 +20,8 @@ const arcade = [
   PracticeKind.zombies,
   PracticeKind.wallBreaker,
   PracticeKind.pokerDarts,
+  PracticeKind.duckShoot,
+  PracticeKind.invaders,
 ];
 
 List<X01Player> players(int n) => [
@@ -30,7 +32,8 @@ List<X01Player> players(int n) => [
 PracticeGame game(PracticeKind k, int n,
         {int seed = 1, int? goal, int? rounds, Set<String> opt = const {}}) =>
     PracticeGame(
-        PracticeSettings(k, seed: seed, goal: goal, rounds: rounds, options: opt),
+        PracticeSettings(k,
+            seed: seed, goal: goal, rounds: rounds, options: opt),
         players(n));
 
 DartHit s(int n) => DartHit(n, 1, Ring.singleOuter);
@@ -114,8 +117,8 @@ void main() {
     }
     final left = int.parse(g.targetLabel.split(' ').last);
     expect(g.targetZones, isNotEmpty);
-    g.throwDart(g.targetZones.firstWhere((z) => z.score == left,
-        orElse: () => s(left)));
+    g.throwDart(g.targetZones
+        .firstWhere((z) => z.score == left, orElse: () => s(left)));
     expect(g.stateOf(0).score, code);
     expect(g.currentTurn.note, contains('PILLÉ'));
     g.next();
@@ -255,8 +258,14 @@ void main() {
     final first = z.first;
     final hit = first.n == 25
         ? (first.m == 2 ? bull : b25)
-        : DartHit(first.n, first.m,
-            first.m == 3 ? Ring.triple : first.m == 2 ? Ring.double : Ring.singleOuter);
+        : DartHit(
+            first.n,
+            first.m,
+            first.m == 3
+                ? Ring.triple
+                : first.m == 2
+                    ? Ring.double
+                    : Ring.singleOuter);
     g.throwDart(hit);
     expect(g.stateOf(0).hits, 1);
     // laisser venir : 5 manches sans tirer, la base est mordue
@@ -308,7 +317,14 @@ void main() {
       final hits = [
         for (final n in kArcadeBoardOrder)
           for (final r in [Ring.double, Ring.singleOuter, Ring.triple])
-            DartHit(n, r == Ring.double ? 2 : r == Ring.triple ? 3 : 1, r)
+            DartHit(
+                n,
+                r == Ring.double
+                    ? 2
+                    : r == Ring.triple
+                        ? 3
+                        : 1,
+                r)
       ].where((x) => wallShape(x, wallCellOf(x), 0).contains(bomb));
       if (hits.isNotEmpty) {
         h.throwDart(hits.first);
@@ -317,5 +333,128 @@ void main() {
         expect(h.currentTurn.note, startsWith('BOUM'));
       }
     }
+  });
+
+  test('Tir aux canards : rangées, anneaux, défilement, or, carton plein', () {
+    final g = game(PracticeKind.duckShoot, 2, rounds: 5, seed: 4);
+    var ducks = duckState(g);
+    expect(ducks, isNotEmpty);
+    for (var row = 0; row < 3; row++) {
+      final ns = [
+        for (final d in ducks)
+          if (d.row == row) d.n
+      ];
+      expect(ns.toSet().length, ns.length, reason: 'numéros uniques');
+    }
+    // un canard de devant au simple
+    final front = ducks.firstWhere((d) => d.row == 2);
+    final before = {for (final d in ducks) d.id: d.x};
+    g.throwDart(si(front.n));
+    expect(g.stateOf(0).score, front.gold ? 20 : 10);
+    expect(g.stateOf(0).hits, 1);
+    ducks = duckState(g);
+    expect(ducks.any((d) => d.id == front.id), isFalse);
+    for (final d in ducks) {
+      if (before.containsKey(d.id)) {
+        expect(d.x, before[d.id]! + kDuckDir[d.row], reason: 'une place');
+      }
+    }
+    // mauvais anneau : rien
+    final back = ducks.where((d) => d.row == 0).toList();
+    if (back.isNotEmpty) {
+      final s0 = g.stateOf(0).score;
+      final n = back.first.n;
+      final front2 = duckState(g).any((d) => d.row == 2 && d.n == n);
+      g.throwDart(s(n));
+      if (!front2) expect(g.stateOf(0).score, s0);
+    }
+    g.next();
+    // bull sans canard d'or : 25
+    final h = game(PracticeKind.duckShoot, 1, seed: 9);
+    if (!duckState(h).any((d) => d.gold)) {
+      h.throwDart(bull);
+      expect(h.stateOf(0).score, 25);
+    }
+    // carton plein : 3 canards touchés dans le tour
+    final c = game(PracticeKind.duckShoot, 1, seed: 2);
+    for (var i = 0; i < 3; i++) {
+      final x = duckState(c).first;
+      c.throwDart(switch (x.row) { 0 => t(x.n), 1 => d(x.n), _ => s(x.n) });
+    }
+    expect(c.stateOf(0).hits, 3);
+    expect(c.currentTurn.note, startsWith('CARTON PLEIN'));
+    // rejeu identique
+    final r = PracticeGame.fromJson(c.toJson());
+    expect([for (final d in duckState(r)) '${d.id}:${d.n}:${d.x}'],
+        [for (final d in duckState(c)) '${d.id}:${d.n}:${d.x}']);
+    expect(r.stateOf(0).score, c.stateOf(0).score);
+  });
+
+  test('Envahisseurs : colonnes, laser, soucoupe, descente, boucliers', () {
+    final g = game(PracticeKind.invaders, 1, goal: 3, seed: 5);
+    var st = invadersState(g);
+    expect(st.army.length, 4 * kInvCols);
+    expect(st.cols.toSet().length, kInvCols);
+    // simple : le plus bas de la colonne (robot, 10)
+    g.throwDart(s(st.cols[0]));
+    expect(g.stateOf(0).score, 10);
+    expect(invadersState(g).army.where((v) => v.c == 0).length, 3);
+    // double : les 2 plus bas
+    g.throwDart(d(st.cols[1]));
+    expect(invadersState(g).army.where((v) => v.c == 1).length, 2);
+    expect(g.stateOf(0).score, 30);
+    // triple : toute la colonne (30 + 20 + 10 + 10)
+    g.throwDart(t(st.cols[2]));
+    expect(invadersState(g).army.where((v) => v.c == 2), isEmpty);
+    expect(g.stateOf(0).score, 100);
+    g.next();
+    st = invadersState(g);
+    expect(st.army.map((v) => v.k).reduce(max), 4, reason: 'un cran plus bas');
+    // numéro sans colonne : rien
+    final none = [for (var n = 1; n <= 20; n++) n]
+        .firstWhere((n) => !st.cols.contains(n));
+    g.throwDart(t(none));
+    expect(g.stateOf(0).score, 100);
+    g.next(); // 2e tour fini : la soucoupe arrive
+    expect(invadersState(g).ufo, isTrue);
+    g.throwDart(b25);
+    expect(g.stateOf(0).score, 200);
+    expect(invadersState(g).ufo, isFalse);
+    // bombe : le plus bas et ses voisins
+    final low = invadersState(g).army.where((v) => v.k == 5).length;
+    g.throwDart(bull);
+    expect(invadersState(g).army.where((v) => v.k == 5).length, lessThan(low));
+    // ils finissent par toucher le sol
+    var turns = 0;
+    while (invadersState(g).shields == kInvShields && turns++ < 20) {
+      g.next();
+    }
+    expect(invadersState(g).shields, kInvShields - 1);
+    expect(invadersState(g).army.every((v) => v.k < kInvGround), isTrue);
+    // sans bouclier : perdu
+    while (!g.finished && turns++ < 60) {
+      g.next();
+    }
+    expect(g.finished, isTrue);
+    expect(invadersState(g).won, isFalse);
+    // rejeu identique
+    final r = PracticeGame.fromJson(g.toJson());
+    expect(invadersState(r).shields, invadersState(g).shields);
+    expect(r.stateOf(0).score, g.stateOf(0).score);
+
+    // victoire : tout abattre au laser
+    final w = game(PracticeKind.invaders, 2, goal: 2, seed: 1);
+    var n = 0;
+    while (!w.finished && n++ < 400) {
+      final s2 = invadersState(w);
+      final c = s2.army.isEmpty ? 0 : s2.army.first.c;
+      if (w.turnOver) {
+        w.next();
+      } else {
+        w.throwDart(t(s2.cols[c]));
+      }
+    }
+    expect(invadersState(w).won, isTrue);
+    expect(w.finished, isTrue);
   });
 }

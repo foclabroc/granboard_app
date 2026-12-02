@@ -16,6 +16,8 @@ import 'widgets.dart';
 import '../format.dart';
 import '../rank.dart';
 import 'stats_page.dart';
+import 'options_page.dart' show showRingAnimSheet;
+import 'ring_anim.dart';
 
 /// Joueurs mémorisés sur ce téléphone.
 class PlayersPage extends StatelessWidget {
@@ -357,11 +359,8 @@ class _PlayerDetailPageState extends State<PlayerDetailPage> {
 
   Widget _stat(String label, String value) => Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: Tv.panel,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Tv.line),
-        ),
+        decoration: Glass.deco(r: 10, shadow: false),
+        foregroundDecoration: Glass.sheen(10),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Column(
@@ -450,70 +449,75 @@ class _PlayerDetailPageState extends State<PlayerDetailPage> {
       TileFx(
           seed: title,
           shine: .16,
-          child: Material(
-            color: Colors.transparent,
-            child: Ink(
-              decoration: Band.deco(tint, r: 12),
-              child: InkWell(
-                key: key,
-                borderRadius: BorderRadius.circular(12),
-                onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        flex: 3,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          IconTheme(
-                              data: const IconThemeData(
-                                  color: Colors.white, size: 20),
-                              child: icon),
-                          const SizedBox(width: 10),
+          child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: Glass.sheen(12),
+              child: Material(
+                color: Colors.transparent,
+                child: Ink(
+                  decoration: Band.deco(tint, r: 12),
+                  child: InkWell(
+                    key: key,
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
                           Flexible(
-                            child: Text(title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Band.text(Tv.title(15))),
+                            flex: 3,
+                            child:
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                              IconTheme(
+                                  data: const IconThemeData(
+                                      color: Colors.white, size: 20),
+                                  child: icon),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Band.text(Tv.title(15))),
+                              ),
+                            ]),
                           ),
-                        ]),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        flex: 2,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const SizedBox(width: 8),
                           Flexible(
-                            child: DefaultTextStyle(
-                              style: Band.text(Tv.label(14))
-                                  .copyWith(color: Colors.white),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              child: value ?? const SizedBox(),
-                            ),
+                            flex: 2,
+                            child:
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                              Flexible(
+                                child: DefaultTextStyle(
+                                  style: Band.text(Tv.label(14))
+                                      .copyWith(color: Colors.white),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  child: value ?? const SizedBox(),
+                                ),
+                              ),
+                              if (onTap != null)
+                                const Icon(Icons.chevron_right,
+                                    color: Colors.white70, size: 20),
+                            ]),
                           ),
-                          if (onTap != null)
-                            const Icon(Icons.chevron_right,
-                                color: Colors.white70, size: 20),
-                        ]),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ));
+              )));
 
   Widget _perso() {
     final owner = store.isOwner(p);
     // dégradé de haut en bas (dans l'ordre de lecture), RETIRER en rouge
-    final n = 4 + (p.expired ? 1 : 0) + (p.expired ? 0 : 1);
+    final n = 5 + (p.expired ? 1 : 0) + (p.expired ? 0 : 1);
     var k = 0;
     Color next() => Band.at(k++, n);
     final tReco = p.expired ? next() : null;
     final tColor = next();
     final tSound = p.expired ? null : next();
-    final tBoard = next(), tPron = next(), tOwner = next();
+    final tBoard = next(), tRing = next(), tPron = next(), tOwner = next();
     final items = <Widget>[
       if (p.expired)
         _setting(
@@ -556,6 +560,19 @@ class _PlayerDetailPageState extends State<PlayerDetailPage> {
           tint: tBoard,
           value: Text(PlayerBoards.instance.of(p.key)?.name ?? 'Par défaut'),
           onTap: () => showPlayerBoardSheet(context, p),
+        ),
+      ),
+      // animation du contour de la cible, propre au joueur (v0.6.42)
+      ListenableBuilder(
+        listenable: Listenable.merge([RingAnim.current, PlayerBoards.instance]),
+        builder: (context, _) => _setting(
+          key: const ValueKey('player-ring'),
+          icon: const Icon(Icons.motion_photos_on),
+          title: 'ANIM. CONTOUR',
+          tint: tRing,
+          value:
+              Text(PlayerBoards.instance.ringOf(p.key)?.name ?? 'Par défaut'),
+          onTap: () => showRingAnimSheet(context, player: p),
         ),
       ),
       ListenableBuilder(

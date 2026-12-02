@@ -201,11 +201,7 @@ void paintPokerDecor(Canvas c, Offset center, double r, Set<int> taken) {
         continue;
       }
       final h = r * (s == 0 || s == 2 ? .085 : .065);
-      paintSuit(
-          c,
-          s,
-          o,
-          h,
+      paintSuit(c, s, o, h,
           s == 1 || s == 2 ? const Color(0xFFD4102A) : const Color(0xFF111111),
           outline: Colors.white.withValues(alpha: .85));
     }
@@ -225,10 +221,10 @@ void paintPokerDecor(Canvas c, Offset center, double r, Set<int> taken) {
             ..color = const Color(0xFFE8C15A)
             ..style = PaintingStyle.stroke
             ..strokeWidth = r * .012);
-      paintText(c, label, o - Offset(0, r * .018), r * .1,
-          const Color(0xFF16161D));
-      paintText(c, '$n', o + Offset(0, r * .056), r * .05,
-          const Color(0xFF7A1020));
+      paintText(
+          c, label, o - Offset(0, r * .018), r * .1, const Color(0xFF16161D));
+      paintText(
+          c, '$n', o + Offset(0, r * .056), r * .05, const Color(0xFF7A1020));
     }
   }
 }
@@ -262,8 +258,7 @@ class _PokerSceneState extends State<PokerScene>
   /// donne suivante (au moins [_showMin]), au plus [_showMax].
   int _showUntil = 0;
   static const _showMin = 4500, _showMax = 30000;
-  bool get _showing =>
-      _show != null && (game.finished || _now <= _showUntil);
+  bool get _showing => _show != null && (game.finished || _now <= _showUntil);
 
   // décor fixe (table + croupier + rebord) cuit en image par pose
   final _bg = <bool, ui.Image>{};
@@ -403,8 +398,8 @@ class _PokerSceneState extends State<PokerScene>
     final c = Canvas(rec)..scale(_dpr);
     _PokerPainter.paintBackground(c, s, dealing);
     final pic = rec.endRecording();
-    final img = pic.toImageSync(
-        (s.width * _dpr).ceil(), (s.height * _dpr).ceil());
+    final img =
+        pic.toImageSync((s.width * _dpr).ceil(), (s.height * _dpr).ceil());
     pic.dispose();
     return _bg[dealing] = img;
   }
@@ -641,9 +636,7 @@ class _PokerPainter extends CustomPainter {
 
   void _bubble(Canvas c, Size s, int now, Offset at) {
     final say = st._say;
-    if (say == null ||
-        now - st._sayAt > 2600 ||
-        st._showing) {
+    if (say == null || now - st._sayAt > 2600 || st._showing) {
       return;
     }
     final a = (min(1, (now - st._sayAt) / 150) *
@@ -692,8 +685,8 @@ class _PokerPainter extends CustomPainter {
     paintText(c, st._showSay, Offset(s.width / 2, 44), 14, Colors.white,
         shadow: true);
     if (!g.finished && age > _PokerSceneState._showMin) {
-      paintText(c, 'LANCE POUR LA DONNE SUIVANTE', Offset(s.width - 16, 22),
-          11, Colors.white60,
+      paintText(c, 'LANCE POUR LA DONNE SUIVANTE', Offset(s.width - 16, 22), 11,
+          Colors.white60,
           align: TextAlign.right);
     }
     final hands =
@@ -741,8 +734,7 @@ class _PokerPainter extends CustomPainter {
             ].take(5).toList();
       // cartes entre les noms et les gains (jamais sous « MEILLEURE MAIN »)
       final left = s.width * .36, right = s.width - 150;
-      final cww = min((rowH - 18) * .7, (right - left) / 5 - 6),
-          chh = cww / .7;
+      final cww = min((rowH - 18) * .7, (right - left) / 5 - 6), chh = cww / .7;
       for (var j = 0; j < ids.length; j++) {
         c.save();
         c.translate(left + j * (cww + 6), y + (rowH - 4 - chh) / 2);

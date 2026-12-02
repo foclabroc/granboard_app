@@ -375,7 +375,8 @@ class _HomePageState extends State<HomePage>
                               tint: const Color(0xFF21C46B),
                               anim: _spin,
                               art: TileArt.cricket,
-                              kicker: '${CricketVariant.values.length} VARIANTES',
+                              kicker:
+                                  '${CricketVariant.values.length} VARIANTES',
                               title: 'CRICKET',
                               image: 'cricket',
                               icon: Icons.grid_view_rounded,
@@ -600,204 +601,203 @@ class _Tile extends StatelessWidget {
         shine: 0,
         child: Material(
           color: Colors.transparent,
+          // cadre en verre, l'illustration posée dedans
           child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color.lerp(tint, Colors.black, 0.50)!
-                        .withValues(alpha: .45),
-                    Color.lerp(tint, Colors.black, 0.86)!.withValues(alpha: .4),
-                  ]),
-              borderRadius: BorderRadius.circular(18),
-              border:
-                  Border.all(color: tint.withValues(alpha: 0.55), width: 1.5),
-              boxShadow: [
-                BoxShadow(color: tint.withValues(alpha: 0.22), blurRadius: 14),
-              ],
-            ),
+            decoration: Glass.deco(r: 18),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
               onTap: onTap,
-              child: LayoutBuilder(builder: (context, c) {
-                final boardSize = c.maxHeight * 0.95;
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Stack(
-                    children: [
-                      if (image != null) ...[
-                        Positioned.fill(
-                          child: AnimatedBuilder(
-                            animation: anim,
-                            // zoom + panoramique lents, décalés d'une tuile à
-                            // l'autre (figés en affichage allégé)
-                            builder: (context, child) {
-                              if (Perf.lite) {
-                                return Transform.scale(
-                                    scale: 1.06, child: child);
-                              }
-                              final t = anim.value * 90 + _phase;
-                              return Transform.translate(
-                                offset: Offset(sin(t * .35) * c.maxWidth * .035,
-                                    cos(t * .27) * c.maxHeight * .03),
-                                child: Transform.scale(
-                                    scale: 1.12 + 0.06 * sin(t * .22),
-                                    child: child),
-                              );
-                            },
-                            // un peu transparente : le fond de l'accueil
-                            // passe au travers
-                            child: Opacity(
-                              opacity: .78,
-                              child: Image.asset('assets/tiles/$image.jpg',
-                                  fit: BoxFit.cover,
-                                  filterQuality: FilterQuality.medium,
-                                  errorBuilder: (context, e, s) =>
-                                      const SizedBox()),
-                            ),
-                          ),
-                        ),
-                        // reflet qui balaie la tuile toutes les 7 s
-                        if (!Perf.lite)
-                          Positioned.fill(
-                            child: IgnorePointer(
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: Glass.sheen(18),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: LayoutBuilder(builder: (context, c) {
+                    final boardSize = c.maxHeight * 0.95;
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(13),
+                      child: Stack(
+                        children: [
+                          if (image != null) ...[
+                            Positioned.fill(
                               child: AnimatedBuilder(
                                 animation: anim,
-                                builder: (context, _) {
-                                  final k =
-                                      ((anim.value * 90 + _phase) % 7) / 1.4;
-                                  if (k > 1) return const SizedBox();
-                                  final x = -1.6 + k * 3.2;
-                                  return DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment(x - .5, -1),
-                                        end: Alignment(x + .5, 1),
-                                        colors: [
-                                          Colors.white.withValues(alpha: 0),
-                                          Colors.white.withValues(alpha: .22),
-                                          Colors.white.withValues(alpha: 0),
-                                        ],
-                                        stops: const [.3, .5, .7],
-                                      ),
-                                    ),
+                                // zoom + panoramique lents, décalés d'une tuile à
+                                // l'autre (figés en affichage allégé)
+                                builder: (context, child) {
+                                  if (Perf.lite) {
+                                    return Transform.scale(
+                                        scale: 1.06, child: child);
+                                  }
+                                  final t = anim.value * 90 + _phase;
+                                  return Transform.translate(
+                                    offset: Offset(
+                                        sin(t * .35) * c.maxWidth * .035,
+                                        cos(t * .27) * c.maxHeight * .03),
+                                    child: Transform.scale(
+                                        scale: 1.12 + 0.06 * sin(t * .22),
+                                        child: child),
                                   );
                                 },
+                                // un peu transparente : le fond de l'accueil
+                                // passe au travers
+                                child: Opacity(
+                                  opacity: .9,
+                                  child: Image.asset('assets/tiles/$image.jpg',
+                                      fit: BoxFit.cover,
+                                      filterQuality: FilterQuality.medium,
+                                      errorBuilder: (context, e, s) =>
+                                          const SizedBox()),
+                                ),
                               ),
                             ),
-                          ),
-                        // dégradé sombre en bas pour lire le titre
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  stops: const [0, 0.25, 0.55, 1],
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.55),
-                                    Colors.black.withValues(alpha: 0),
-                                    Colors.black.withValues(alpha: 0.05),
-                                    Color.lerp(tint, Colors.black, 0.75)!
-                                        .withValues(alpha: 0.92),
-                                  ],
+                            // reflet qui balaie la tuile toutes les 7 s
+                            if (!Perf.lite)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: AnimatedBuilder(
+                                    animation: anim,
+                                    builder: (context, _) {
+                                      final k =
+                                          ((anim.value * 90 + _phase) % 7) /
+                                              1.4;
+                                      if (k > 1) return const SizedBox();
+                                      final x = -1.6 + k * 3.2;
+                                      return DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment(x - .5, -1),
+                                            end: Alignment(x + .5, 1),
+                                            colors: [
+                                              Colors.white.withValues(alpha: 0),
+                                              Colors.white
+                                                  .withValues(alpha: .22),
+                                              Colors.white.withValues(alpha: 0),
+                                            ],
+                                            stops: const [.3, .5, .7],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            // dégradé sombre en bas pour lire le titre
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      stops: const [0, 0.25, 0.55, 1],
+                                      colors: [
+                                        Colors.black.withValues(alpha: 0.55),
+                                        Colors.black.withValues(alpha: 0),
+                                        Colors.black.withValues(alpha: 0.05),
+                                        Color.lerp(tint, Colors.black, 0.75)!
+                                            .withValues(alpha: 0.92),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ] else if (spin != null)
+                            Positioned(
+                              right: -boardSize * 0.22,
+                              bottom: -boardSize * 0.22,
+                              child: Opacity(
+                                opacity: 0.55,
+                                child: RotationTransition(
+                                  turns: spin!,
+                                  child: Dartboard(
+                                      size: boardSize, showNumbers: true),
+                                ),
+                              ),
+                            )
+                          else if (art != null)
+                            Positioned.fill(
+                              child: RepaintBoundary(
+                                child: CustomPaint(
+                                    painter: TileArtPainter(
+                                        art!,
+                                        Color.lerp(tint, Colors.white, 0.35)!,
+                                        anim)),
+                              ),
+                            ),
+                          // Reflet en haut de la tuile
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 0,
+                            height: c.maxHeight * 0.45,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.white.withValues(alpha: 0.10),
+                                      Colors.white.withValues(alpha: 0),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ] else if (spin != null)
-                        Positioned(
-                          right: -boardSize * 0.22,
-                          bottom: -boardSize * 0.22,
-                          child: Opacity(
-                            opacity: 0.55,
-                            child: RotationTransition(
-                              turns: spin!,
-                              child:
-                                  Dartboard(size: boardSize, showNumbers: true),
-                            ),
-                          ),
-                        )
-                      else if (art != null)
-                        Positioned.fill(
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                                painter: TileArtPainter(
-                                    art!,
-                                    Color.lerp(tint, Colors.white, 0.35)!,
-                                    anim)),
-                          ),
-                        ),
-                      // Reflet en haut de la tuile
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: c.maxHeight * 0.45,
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.10),
-                                  Colors.white.withValues(alpha: 0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.62),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                    color: tint.withValues(alpha: 0.7),
-                                    width: 1),
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(kicker,
-                                    maxLines: 1,
-                                    style: Tv.title(13, color: Colors.white)),
-                              ),
-                            ),
-                            const Spacer(),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(title,
-                                  style: Tv.title(38,
-                                          color: gold
-                                              ? Tv.goldLight
-                                              : Colors.white)
-                                      .copyWith(shadows: [
-                                    Shadow(
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 9, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(99),
+                                    border: Border.all(
                                         color:
-                                            Colors.black.withValues(alpha: 0.7),
-                                        blurRadius: 8),
-                                  ])),
+                                            Colors.white.withValues(alpha: .4),
+                                        width: 1),
+                                  ),
+                                  foregroundDecoration: Glass.sheen(99),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(kicker,
+                                        maxLines: 1,
+                                        style:
+                                            Tv.title(13, color: Colors.white)),
+                                  ),
+                                ),
+                                const Spacer(),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(title,
+                                      style: Tv.title(38,
+                                              color: gold
+                                                  ? Tv.goldLight
+                                                  : Colors.white)
+                                          .copyWith(shadows: [
+                                        Shadow(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.7),
+                                            blurRadius: 8),
+                                      ])),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              }),
+                    );
+                  }),
+                ),
+              ),
             ),
           ),
         ));
@@ -820,24 +820,25 @@ class _BarButton extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(left: 6),
         child: Material(
-          color: Tv.panel2.withValues(alpha: 0.85),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: Tv.gold.withValues(alpha: 0.45)),
-          ),
+          color: Colors.transparent,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 3, 8, 2),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(height: 26, child: Center(child: icon)),
-                  const SizedBox(height: 1),
-                  Text(label, style: Tv.label(10, color: Tv.text)),
-                ],
+          child: Ink(
+            decoration: Glass.deco(r: 14, shadow: false),
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 3, 8, 2),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(height: 26, child: Center(child: icon)),
+                    const SizedBox(height: 1),
+                    Text(label, style: Tv.label(10, color: Tv.text)),
+                  ],
+                ),
               ),
             ),
           ),

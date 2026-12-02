@@ -229,29 +229,17 @@ class _PickTile extends StatelessWidget {
           key: ValueKey('pick-${item.id}'),
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
+          // cadre en verre, icône posée dedans, bandeau du nom teinté
           child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.withValues(alpha: .85), width: 1.5),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color.lerp(Colors.black, c, .35)!.withValues(alpha: .3),
-                  Colors.black.withValues(alpha: .2),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(color: c.withValues(alpha: .25), blurRadius: 8),
-              ],
-            ),
+            decoration: Glass.deco(r: 14),
+            padding: const EdgeInsets.all(5),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: ClipRRect(
                     borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(11)),
+                        const BorderRadius.vertical(top: Radius.circular(10)),
                     child: Stack(fit: StackFit.expand, children: [
                       // icône plus vive (saturation + contraste), un peu
                       // transparente
@@ -282,9 +270,26 @@ class _PickTile extends StatelessWidget {
                   height: 40 * k,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
-                    color: c.withValues(alpha: .55),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.lerp(c, Colors.white, .15)!.withValues(alpha: .7),
+                        c.withValues(alpha: .4),
+                      ],
+                    ),
                     borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(11)),
+                        bottom: Radius.circular(10)),
+                  ),
+                  foregroundDecoration: const BoxDecoration(
+                    borderRadius:
+                        BorderRadius.vertical(bottom: Radius.circular(10)),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
+                      stops: [0, .12],
+                    ),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

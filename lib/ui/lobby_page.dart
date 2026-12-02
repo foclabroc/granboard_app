@@ -75,12 +75,10 @@ Future<void> createLobby(BuildContext context) async {
                     child: Container(
                       height: 120,
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Tv.panel2,
-                        borderRadius: BorderRadius.circular(14),
-                        border:
-                            Border.all(color: Tv.gold.withValues(alpha: 0.6)),
-                      ),
+                      decoration: Glass.deco(r: 14, shadow: false).copyWith(
+                          border: Border.all(
+                              color: Tv.gold.withValues(alpha: 0.6))),
+                      foregroundDecoration: Glass.sheen(14),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -586,11 +584,9 @@ class _LobbyPageState extends State<LobbyPage> {
       key: ValueKey('home-row-${m.player.id}'),
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
-      decoration: BoxDecoration(
-        color: mine ? Tv.gold.withValues(alpha: 0.10) : Tv.panel2,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: mine ? Tv.gold : Tv.line),
-      ),
+      decoration: Glass.deco(r: 10, shadow: false)
+          .copyWith(border: Border.all(color: mine ? Tv.gold : Tv.line)),
+      foregroundDecoration: Glass.sheen(10),
       child: Row(
         children: [
           PlayerAvatar(

@@ -272,11 +272,9 @@ class _StatCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        gradient: Tv.panelGradient,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: won ? Tv.gold : Tv.line),
-      ),
+      decoration: Glass.deco(r: 12, shadow: false)
+          .copyWith(border: Border.all(color: won ? Tv.gold : Tv.line)),
+      foregroundDecoration: Glass.sheen(12),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [

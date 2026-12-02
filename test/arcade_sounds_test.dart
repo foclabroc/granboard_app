@@ -29,6 +29,10 @@ void main() {
     (PracticeKind.connect4, const DartHit(1, 1, Ring.singleOuter), 'ar_chip'),
     (PracticeKind.snakesLadders, const DartHit(5, 1, Ring.singleOuter),
         'ar_chip'),
+    (PracticeKind.duckShoot, const DartHit(5, 1, Ring.singleOuter),
+        'ar_dk_cork'),
+    (PracticeKind.invaders, const DartHit(25, 2, Ring.innerBull),
+        'ar_iv_bigboom'),
   ]) {
     testWidgets('Bruitage du ${kind.name}', (tester) async {
       final g = PracticeGame(PracticeSettings(kind), [

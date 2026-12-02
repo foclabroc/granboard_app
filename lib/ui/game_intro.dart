@@ -241,8 +241,8 @@ class _IntroViewState extends State<_IntroView>
               // avant que le bandeau arrive ; disparaît aussi en fondu
               Positioned.fill(
                   child: Baked(
-                      opacity: _eOut(_prog(t, 0, .25)) *
-                          (1 - _prog(t, 3.6, 4.0)),
+                      opacity:
+                          _eOut(_prog(t, 0, .25)) * (1 - _prog(t, 3.6, 4.0)),
                       child: _staticPaint)),
               // bandes plein écran : débordent de la zone 16:9
               Positioned.fill(
@@ -556,7 +556,6 @@ class _TitlePainter extends CustomPainter {
   _TitlePainter(this.t, this.out, this.d, this.text);
 
   static const cx = 960 * .34, cy = 230.0, bw0 = 960 * .56;
-
 
   @override
   void paint(Canvas c, Size s) {

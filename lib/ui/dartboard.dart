@@ -213,20 +213,50 @@ class PlayerBoards extends ChangeNotifier {
   /// Cibles connues sur ce téléphone (envoyées à la TV).
   Map<String, String> get all => MediaStore.instance.boards;
 
+  /// Valeur gardée au serveur (`gb_media.board`, [a-z0-9_]{0,24}) :
+  /// « cible » ou « cible__animation » (v0.6.42 : animation du contour
+  /// propre au joueur), cible vide = style général.
+  static (String, String) split(String s) {
+    final i = s.indexOf('__');
+    return i < 0 ? (s, '') : (s.substring(0, i), s.substring(i + 2));
+  }
+
+  static String join(String skin, String ring) =>
+      ring.isEmpty ? skin : '${skin}__$ring';
+
+  String _raw(String id) => _remote[id] ?? MediaStore.instance.boardOf(id);
+
   /// Cible du joueur, null = style général.
   BoardSkin? of(String? id) {
     if (id == null) return null;
-    final s = _remote[id] ?? MediaStore.instance.boardOf(id);
+    final s = split(_raw(id)).$1;
     if (s.isEmpty || !BoardSkin.all.any((b) => b.id == s)) return null;
     return BoardSkin.byId(s);
   }
 
-  /// Cible de l'écran TV en attente (null = style général).
-  BoardSkin? get idle => _idle == null ? null : BoardSkin.byId(_idle);
+  /// Animation du contour du joueur, null = réglage général.
+  RingAnim? ringOf(String? id) {
+    if (id == null) return null;
+    final r = split(_raw(id)).$2;
+    if (r.isEmpty || !RingAnim.all.any((a) => a.id == r)) return null;
+    return RingAnim.byId(r);
+  }
 
-  /// Change la cible du compte (null = style par défaut). Lève ApiError.
-  Future<void> set(PlayerProfile p, BoardSkin? skin) =>
-      MediaStore.instance.setBoard(p, skin?.id ?? '');
+  /// Cible de l'écran TV en attente (null = style général).
+  BoardSkin? get idle {
+    final s = _idle == null ? '' : split(_idle!).$1;
+    return s.isEmpty ? null : BoardSkin.byId(s);
+  }
+
+  /// Change la cible du compte (null = style par défaut), son animation
+  /// gardée. Lève ApiError.
+  Future<void> set(PlayerProfile p, BoardSkin? skin) => MediaStore.instance
+      .setBoard(p, join(skin?.id ?? '', split(_raw(p.key)).$2));
+
+  /// Change l'animation du contour du compte (null = réglage général), sa
+  /// cible gardée. Lève ApiError.
+  Future<void> setRing(PlayerProfile p, RingAnim? ring) => MediaStore.instance
+      .setBoard(p, join(split(_raw(p.key)).$1, ring?.id ?? ''));
 
   /// Écran TV : cibles envoyées par le téléphone.
   void applyRemote(Map boards, String? idle) {

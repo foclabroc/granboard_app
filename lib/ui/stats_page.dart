@@ -662,11 +662,8 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Tv.panel,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Tv.line),
-        ),
+        decoration: Glass.deco(r: 12, shadow: false),
+        foregroundDecoration: Glass.sheen(12),
         clipBehavior: Clip.antiAlias,
         child: child,
       );

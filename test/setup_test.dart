@@ -200,12 +200,10 @@ void main() {
       await open(tester, k);
       await tester.pump();
       expect(Tv.current, same(skin), reason: k);
-      final panel = find.byType(TableauPanel).first;
-      final container = tester.widget<Container>(
-          find.descendant(of: panel, matching: find.byType(Container)).first);
-      expect((container.decoration! as BoxDecoration).color,
-          skin.panel.withValues(alpha: 0.6),
-          reason: k);
+      // panneaux en verre (v0.6.42), couleurs du jeu pour l'accent
+      expect(find.byType(TableauPanel), findsWidgets, reason: k);
+      expect(Tv.gold, skin.accent, reason: k);
+      expect(Tv.solid, skin.panel, reason: k);
     }
     // page fermée : le thème de l'appli revient
     await tester.pumpWidget(const SizedBox());

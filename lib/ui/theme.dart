@@ -334,9 +334,17 @@ class Tv {
   }
 
   static Color get bg => _s.bg;
-  static Color get panel => _s.panel;
-  static Color get panel2 => _s.panel2;
-  static Color get line => _s.line;
+
+  /// Panneaux en verre (v0.6.42, « verre allégé » choisi par foclabroc) :
+  /// voile sombre transparent, le fond illustré passe au travers.
+  static Color get panel => Glass.panel;
+  static Color get panel2 => Glass.panel2;
+  static Color get line => Glass.line;
+
+  /// Couleurs pleines du thème (menus, dialogues, fenêtres du bas).
+  static Color get solid => _s.panel;
+  static Color get solid2 => _s.panel2;
+  static Color get solidLine => _s.line;
   static Color get gold => _s.accent;
   static Color get goldLight => _s.accentLight;
   static Color get goldDark => _s.accentDark;
@@ -355,10 +363,12 @@ class Tv {
         end: Alignment.bottomCenter,
       );
 
-  static LinearGradient get panelGradient => LinearGradient(
-        colors: _s.panelColors,
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
+  /// Dégradé des grands panneaux : en verre (v0.6.42).
+  static LinearGradient get panelGradient => const LinearGradient(
+        colors: [Color(0x2EFFFFFF), Color(0x80202433), Color(0x940E1018)],
+        stops: [0, .42, 1],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
       );
 
   static TextStyle title(double size, {Color color = text}) => TextStyle(
@@ -390,13 +400,13 @@ class Tv {
       onSecondaryContainer: Colors.white,
       error: red,
       errorContainer: const Color(0xFF4A0E12),
-      surface: panel,
+      surface: solid,
       onSurface: text,
-      surfaceContainer: panel,
-      surfaceContainerHigh: panel2,
-      surfaceContainerHighest: line,
+      surfaceContainer: solid,
+      surfaceContainerHigh: solid2,
+      surfaceContainerHighest: solidLine,
       outline: muted,
-      outlineVariant: line,
+      outlineVariant: solidLine,
     );
     final base = ThemeData(
       useMaterial3: true,
@@ -405,7 +415,7 @@ class Tv {
       fontFamily: font,
       // Transparent : le fond animé du thème est derrière toutes les pages
       scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: panel,
+      canvasColor: solid,
     );
     return base.copyWith(
       textTheme: base.textTheme.apply(
@@ -428,11 +438,11 @@ class Tv {
         titleTextStyle: title(24, color: gold).copyWith(letterSpacing: 1.5),
       ),
       cardTheme: CardThemeData(
-        color: panel,
+        color: solid,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: line),
+          side: BorderSide(color: solidLine),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -456,7 +466,7 @@ class Tv {
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: panel2,
         selectedColor: gold,
-        side: BorderSide(color: line),
+        side: BorderSide(color: solidLine),
         labelStyle: title(16),
         secondaryLabelStyle: title(16, color: Colors.black),
       ),
@@ -493,7 +503,7 @@ Future<T?> showAppSheet<T>(BuildContext context,
     showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Tv.panel,
+      backgroundColor: Tv.solid,
       constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.94, maxWidth: 900),
       builder: (ctx) => Column(
@@ -1875,21 +1885,34 @@ class Band {
   static BoxDecoration deco(Color c, {bool selected = false, double r = 9}) =>
       BoxDecoration(
         borderRadius: BorderRadius.circular(r),
+        // verre teinté : la couleur part de la gauche et s'efface dans le
+        // verre ; choisie = verre plein de la couleur, liseré blanc, halo
         gradient: selected
-            ? LinearGradient(colors: [c, Color.lerp(c, Colors.black, 0.45)!])
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(c, Colors.white, .22)!.withValues(alpha: .92),
+                  c.withValues(alpha: .62),
+                  Color.lerp(c, Colors.black, .35)!.withValues(alpha: .75),
+                ],
+                stops: const [0, .5, 1],
+              )
             : LinearGradient(
                 colors: [
-                  c.withValues(alpha: 0.85),
-                  c.withValues(alpha: 0.25),
-                  Colors.white.withValues(alpha: 0.03),
+                  c.withValues(alpha: 0.62),
+                  c.withValues(alpha: 0.18),
+                  Glass.panel2,
                 ],
                 stops: const [0, 0.45, 1],
               ),
         border: Border.all(
-            color: selected ? Colors.white : c.withValues(alpha: 0.4),
-            width: 1.5),
+            color: selected
+                ? Colors.white.withValues(alpha: .9)
+                : Colors.white.withValues(alpha: .26),
+            width: selected ? 1.6 : 1),
         boxShadow: selected
-            ? [BoxShadow(color: c.withValues(alpha: 0.6), blurRadius: 14)]
+            ? [BoxShadow(color: c.withValues(alpha: 0.55), blurRadius: 14)]
             : null,
       );
 
@@ -1929,4 +1952,98 @@ class SidePad extends StatelessWidget {
           context: context, removeLeft: true, removeRight: true, child: child),
     );
   }
+}
+
+/// Habillage « verre allégé » (v0.6.42, maquette `liquid_glass.html`
+/// choisie par foclabroc, sur la TV comme sur le téléphone) : voile sombre
+/// transparent sans flou (le flou est trop lourd pour la TV), liseré blanc,
+/// reflet clair en haut et ombre en bas posés par-dessus ([sheen]).
+class Glass {
+  Glass._();
+
+  static const panel = Color(0x8C161A25);
+  static const panel2 = Color(0x9E222736);
+  static const line = Color(0x47FFFFFF);
+  static const edge = Color(0x4DFFFFFF);
+
+  /// Fond d'un panneau en verre (teinté si [tint]).
+  static BoxDecoration deco(
+          {double r = 16,
+          Color? tint,
+          bool selected = false,
+          bool shadow = true}) =>
+      BoxDecoration(
+        borderRadius: BorderRadius.circular(r),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: tint == null
+              ? const [Color(0x2EFFFFFF), Color(0x80202433), Color(0x940E1018)]
+              : [
+                  Color.lerp(tint, Colors.white, .22)!.withValues(alpha: .88),
+                  tint.withValues(alpha: .55),
+                  Color.lerp(tint, Colors.black, .3)!.withValues(alpha: .7),
+                ],
+          stops: const [0, .42, 1],
+        ),
+        border: Border.all(
+            color: selected ? Colors.white : edge, width: selected ? 1.6 : 1),
+        boxShadow: [
+          if (shadow && !Perf.lite)
+            const BoxShadow(
+                color: Color(0x5C000000), blurRadius: 16, offset: Offset(0, 6)),
+          if (selected)
+            BoxShadow(
+                color: (tint ?? Tv.gold).withValues(alpha: .5), blurRadius: 16),
+        ],
+      );
+
+  /// Reflet posé par-dessus : liseré clair en haut, voile clair dans le
+  /// coin haut gauche, ombre en bas (épaisseur du verre).
+  static BoxDecoration sheen(double r) => BoxDecoration(
+        borderRadius: BorderRadius.circular(r),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0x52FFFFFF),
+            Color(0x17FFFFFF),
+            Color(0x08FFFFFF),
+            Color(0x00000000),
+            Color(0x29000000),
+          ],
+          stops: [0, .03, .28, .9, 1],
+        ),
+      );
+}
+
+/// Boîte en verre : fond [Glass.deco], contenu, reflet [Glass.sheen].
+class GlassBox extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  final Color? tint;
+  final bool selected;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final bool shadow;
+  const GlassBox(
+      {super.key,
+      required this.child,
+      this.radius = 16,
+      this.tint,
+      this.selected = false,
+      this.padding,
+      this.margin,
+      this.shadow = true});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: margin,
+        padding: padding,
+        clipBehavior: Clip.antiAlias,
+        decoration: Glass.deco(
+            r: radius, tint: tint, selected: selected, shadow: shadow),
+        foregroundDecoration: Glass.sheen(radius),
+        child: child,
+      );
 }

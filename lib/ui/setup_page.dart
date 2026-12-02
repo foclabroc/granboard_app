@@ -1104,8 +1104,7 @@ class _SetupPageState extends State<SetupPage> {
               label: i.goalLabel,
               value: _pGoal ?? i.defaultGoal!,
               values: i.goals!,
-              text: (n) =>
-                  i.goalNames?[n] ?? (n == 0 ? 'En 10 manches' : '$n'),
+              text: (n) => i.goalNames?[n] ?? (n == 0 ? 'En 10 manches' : '$n'),
               onChanged: (v) => setState(() => _pGoal = v)),
         if (i.rounds != null)
           SetupPick<int>(
@@ -1415,11 +1414,10 @@ class _SetupPageState extends State<SetupPage> {
             // ─── Bandeau du bas : résumé, favori, lancer ───
             Container(
               height: 56,
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.85),
-                border: Border(top: BorderSide(color: Tv.gold, width: 2)),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 12 + side),
+              margin: EdgeInsets.fromLTRB(6 + side, 0, 6 + side, 6),
+              decoration: Glass.deco(r: 16, shadow: false),
+              foregroundDecoration: Glass.sheen(16),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
                   Expanded(

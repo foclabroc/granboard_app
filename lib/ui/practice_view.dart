@@ -79,6 +79,8 @@ class PracticeLayout extends StatelessWidget {
                         dartColor: _colorOf(game, game.current),
                         skin: PlayerBoards.instance
                             .of(game.players[game.current].id),
+                        ring: PlayerBoards.instance
+                            .ringOf(game.players[game.current].id),
                       ),
               ),
             ),

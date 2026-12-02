@@ -73,6 +73,9 @@ enum PracticeKind {
   // v0.6.40
   wallBreaker,
   pokerDarts,
+  // v0.6.42
+  duckShoot,
+  invaders,
 }
 
 /// Réglages proposés pour chaque jeu.
@@ -373,6 +376,12 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
   PracticeKind.pokerDarts: PracticeInfo('Poker Darts',
       'Chaque fléchette tire une carte : le numéro est la valeur (1 = As, 11 Valet, 12 Dame, 13 Roi), l\'anneau la couleur (simple intérieur ♣, triple ♦, simple extérieur ♥, double ♠), le bull un joker ; 14 à 20 = carte brûlée. 2 tours par donne, meilleure main de 5 cartes : chacun gagne les jetons de sa main, la meilleure main de la table +50.',
       rounds: [3, 5, 8], defaultRounds: 5, party: true),
+  PracticeKind.duckShoot: PracticeInfo('Tir aux canards',
+      'Trois rangées de canards numérotés défilent sur l\'eau. Simple = rangée de devant (10), double = milieu (20), triple = fond (30). Canard d\'or : double ; bull : tous les canards d\'or, sinon 25. Les rangées avancent après chaque fléchette. 3 canards dans le tour : carton plein +30.',
+      rounds: [5, 10, 15], defaultRounds: 10, party: true),
+  PracticeKind.invaders: PracticeInfo('Envahisseurs',
+      'Coopératif : les envahisseurs descendent en 8 colonnes numérotées. Simple = le plus bas de la colonne, double = les 2 plus bas, triple = laser sur toute la colonne. 25 : la soucoupe (+100) ; bull : bombe. Un cran plus bas après chaque tour ; au sol, la base perd un bouclier (3). Tenez toutes les vagues !',
+      goalLabel: 'Vagues', goals: [3, 5, 8], defaultGoal: 5, party: true),
   PracticeKind.timeAttack: PracticeInfo('Contre la montre',
       'Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours (de « suivant » à ta dernière fléchette). Bust = retour au score de début de manche. Le meilleur temps gagne.',
       goalLabel: 'Départ',
@@ -905,6 +914,8 @@ abstract class PracticeRules {
         PracticeKind.zombies => _Zombies(s),
         PracticeKind.wallBreaker => _Wall(s),
         PracticeKind.pokerDarts => _Poker(s),
+        PracticeKind.duckShoot => _Ducks(s),
+        PracticeKind.invaders => _Invaders(s),
         PracticeKind.timeAttack => _TimeAttack(s),
       };
 

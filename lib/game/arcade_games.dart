@@ -1898,3 +1898,379 @@ class _Poker extends PracticeRules {
     });
   }
 }
+
+// ─── Tir aux canards (v0.6.42) ───
+
+/// Un canard du stand : rangée 0 fond (triple), 1 milieu (double),
+/// 2 devant (simple) ; place [x] de 0 à [kDuckSlots] - 1 (hors du stand
+/// sinon).
+class Duck {
+  final int id, row, n, x;
+  final bool gold;
+  const Duck(this.id, this.row, this.n, this.x, {this.gold = false});
+  Duck moved(int dx) => Duck(id, row, n, x + dx, gold: gold);
+  bool get visible => x >= 0 && x < kDuckSlots;
+}
+
+/// Places par rangée, sens de défilement et points de chaque rangée.
+const kDuckSlots = 6;
+const kDuckDir = [1, -1, 1];
+const kDuckPts = [30, 20, 10];
+
+/// Rangée touchée par un anneau (null = aucune).
+int? duckRowOf(DartHit h) =>
+    h.isBull ? null : switch (h.multiplier) { 3 => 0, 2 => 1, _ => 2 };
+
+/// 3 rangées de canards numérotés qui défilent d'une place après chaque
+/// fléchette. Simple = rangée de devant, double = milieu, triple = fond ;
+/// canard d'or = double ; bull = tous les canards d'or (sinon 25).
+class _Ducks extends PracticeRules {
+  _Ducks(super.s);
+
+  static const goldBull = 50, bullPts = 25, fullHouse = 30;
+
+  static List<Duck> all(PracticeGame g) =>
+      (g.shared['ducks'] as List<Duck>?) ?? const [];
+
+  int _nextId(PracticeGame g) {
+    final id = (g.shared['did'] as int?) ?? 0;
+    g.shared['did'] = id + 1;
+    return id;
+  }
+
+  Duck _new(PracticeGame g, Random r, int row, int x, List<Duck> ducks) {
+    final used = {
+      for (final d in ducks)
+        if (d.row == row) d.n
+    };
+    var n = 1 + r.nextInt(20);
+    for (var k = 0; k < 20 && used.contains(n); k++) {
+      n = n % 20 + 1;
+    }
+    return Duck(_nextId(g), row, n, x, gold: r.nextDouble() < .1);
+  }
+
+  @override
+  void init(PracticeGame g, int p, PracticePlayer st) {
+    if (p != 0) return;
+    final ducks = <Duck>[];
+    for (var row = 0; row < 3; row++) {
+      final r = Random(s.seed * 53 + row * 7 + 1);
+      for (var x = 0; x < kDuckSlots; x++) {
+        if (r.nextDouble() < .72) ducks.add(_new(g, r, row, x, ducks));
+      }
+    }
+    g.shared['ducks'] = ducks;
+    g.shared['step'] = 0;
+  }
+
+  /// Les rangées avancent d'une place ; un canard entre (ou pas) au bord.
+  void _advance(PracticeGame g) {
+    final step = ((g.shared['step'] as int?) ?? 0) + 1;
+    g.shared['step'] = step;
+    final r = Random(s.seed * 71 + step * 13);
+    final ducks = [
+      for (final d in all(g))
+        if (d.moved(kDuckDir[d.row]).visible) d.moved(kDuckDir[d.row])
+    ];
+    for (var row = 0; row < 3; row++) {
+      final edge = kDuckDir[row] > 0 ? 0 : kDuckSlots - 1;
+      if (r.nextDouble() < .78 &&
+          !ducks.any((d) => d.row == row && d.x == edge)) {
+        ducks.add(_new(g, r, row, edge, ducks));
+      }
+    }
+    g.shared['ducks'] = ducks;
+  }
+
+  @override
+  int? roundLimit(PracticeGame g) => s.roundsOrDefault;
+  @override
+  String target(PracticeGame g, int p) =>
+      plural(all(g).length, 'CANARD', 'CANARDS');
+  @override
+  String info(PracticeGame g, int p) =>
+      plural(g.stateOf(p).hits, 'canard touché', 'canards touchés');
+
+  @override
+  List<DartHit> zones(PracticeGame g, int p) => [
+        for (final d in [...all(g)]..sort((a, b) => a.row.compareTo(b.row)))
+          ...switch (d.row) {
+            0 => [DartHit(d.n, 3, Ring.triple)],
+            1 => [DartHit(d.n, 2, Ring.double)],
+            _ => [
+                DartHit(d.n, 1, Ring.singleOuter),
+                DartHit(d.n, 1, Ring.singleInner)
+              ],
+          },
+        if (all(g).any((d) => d.gold)) ..._bulls,
+      ];
+
+  @override
+  void onDart(PracticeGame g, int p, PracticeTurn t, PracticeDart d) {
+    final h = d.hit;
+    final st = g.stateOf(p);
+    final ducks = [...all(g)];
+    final shot = <int>[];
+    var pts = 0;
+    if (h != null && h.isBull) {
+      final golds = ducks.where((x) => x.gold).toList();
+      for (final x in golds) {
+        shot.add(x.id);
+        ducks.remove(x);
+        pts += goldBull;
+      }
+      if (golds.isEmpty) pts = bullPts;
+    } else if (h != null) {
+      final row = duckRowOf(h)!;
+      final i = ducks.indexWhere((x) => x.row == row && x.n == h.number);
+      if (i >= 0) {
+        final x = ducks.removeAt(i);
+        shot.add(x.id);
+        pts = kDuckPts[row] * (x.gold ? 2 : 1);
+      }
+    }
+    g.shared['ducks'] = ducks;
+    st.hits += shot.length;
+    d.ok = shot.isNotEmpty;
+    // carton plein : 3 canards dans le tour
+    var full = false;
+    if (t.darts.length == 3 && t.darts.every((x) => x.ok)) {
+      full = true;
+      pts += fullHouse;
+      t.note = 'CARTON PLEIN ! +$fullHouse';
+    }
+    d.points = pts;
+    st.score += pts;
+    _event(g, shot.isNotEmpty ? 'shot' : (h == null ? 'miss' : 'splash'), {
+      'p': p,
+      'ids': shot,
+      'pts': pts,
+      'full': full,
+      if (h != null && !h.isBull) 'row': duckRowOf(h),
+      'bull': h?.isBull ?? false,
+    });
+    _advance(g);
+  }
+}
+
+/// Canards présents (places après la dernière fléchette).
+List<Duck> duckState(PracticeGame g) => _Ducks.all(g);
+
+// ─── Envahisseurs (v0.6.42) ───
+
+/// Un envahisseur : colonne [c] (0-7), rangée [k] (0 en haut, il touche le
+/// sol à [kInvGround]), [type] 0 (30 pts), 1 (20), 2 (10).
+class Invader {
+  final int id, c, k, type;
+  const Invader(this.id, this.c, this.k, this.type);
+  Invader down() => Invader(id, c, k + 1, type);
+  int get points => const [30, 20, 10][type];
+}
+
+const kInvCols = 8, kInvGround = 9, kInvShields = 3;
+
+/// Coopératif : les envahisseurs descendent en 8 colonnes numérotées.
+/// Simple = le plus bas de la colonne, double = les 2 plus bas, triple =
+/// laser sur toute la colonne ; 25 = soucoupe (+100) sinon le plus bas de
+/// tous ; bull = bombe (le plus bas et ses voisins). Ils descendent d'un
+/// cran après chaque tour ; au sol : -1 bouclier.
+class _Invaders extends PracticeRules {
+  _Invaders(super.s);
+
+  static const waveBonus = 100, ufoPts = 100;
+  int get waves => s.goalOrDefault;
+
+  static List<Invader> army(PracticeGame g) =>
+      (g.shared['inv'] as List<Invader>?) ?? const [];
+  static List<int> cols(PracticeGame g) =>
+      (g.shared['cols'] as List<int>?) ?? const [];
+  static int wave(PracticeGame g) => (g.shared['wave'] as int?) ?? 1;
+  static int shields(PracticeGame g) => (g.shared['hp'] as int?) ?? kInvShields;
+  static bool ufo(PracticeGame g) => g.shared['ufo'] == true;
+  static bool won(PracticeGame g) => g.shared['won'] == true;
+
+  void _spawn(PracticeGame g, int w) {
+    final r = Random(s.seed * 89 + w * 7 + 3);
+    final nums = [for (var i = 1; i <= 20; i++) i]..shuffle(r);
+    final rows = min(3 + w, 6), off = min(w - 1, 2);
+    var id = (g.shared['iid'] as int?) ?? 0;
+    g.shared['inv'] = [
+      for (var k = 0; k < rows; k++)
+        for (var c = 0; c < kInvCols; c++)
+          Invader(id++, c, k + off, k == 0 ? 0 : (k < (rows + 1) ~/ 2 ? 1 : 2))
+    ];
+    g.shared['iid'] = id;
+    g.shared['cols'] = nums.take(kInvCols).toList();
+    g.shared['wave'] = w;
+  }
+
+  @override
+  void init(PracticeGame g, int p, PracticePlayer st) {
+    if (p != 0) return;
+    g.shared['hp'] = kInvShields;
+    g.shared['turns'] = 0;
+    _spawn(g, 1);
+  }
+
+  /// Sécurité : ils finissent toujours par arriver (ou être battus).
+  @override
+  int? roundLimit(PracticeGame g) => 80;
+  @override
+  String rulesLabel(PracticeGame g) => plural(waves, 'vague');
+  @override
+  bool over(PracticeGame g) => shields(g) <= 0 || won(g);
+  @override
+  String target(PracticeGame g, int p) =>
+      'VAGUE ${wave(g)}/$waves · BOUCLIERS ${shields(g)}/$kInvShields';
+  @override
+  String info(PracticeGame g, int p) =>
+      plural(g.stateOf(p).hits, 'envahisseur abattu', 'envahisseurs abattus');
+
+  /// Envahisseurs d'une colonne, le plus bas d'abord.
+  static List<Invader> column(PracticeGame g, int c) =>
+      [...army(g).where((v) => v.c == c)]..sort((a, b) => b.k.compareTo(a.k));
+
+  /// Le plus bas de tous (à gauche en cas d'égalité).
+  static Invader? lowest(List<Invader> a) => a.isEmpty
+      ? null
+      : (([...a]..sort((x, y) => x.k != y.k ? y.k - x.k : x.c - y.c)).first);
+
+  @override
+  List<DartHit> zones(PracticeGame g, int p) {
+    final cs = cols(g);
+    // colonnes les plus menaçantes d'abord
+    final order = [
+      for (var c = 0; c < kInvCols; c++)
+        if (column(g, c).isNotEmpty) c
+    ]..sort((a, b) => column(g, b).first.k != column(g, a).first.k
+        ? column(g, b).first.k - column(g, a).first.k
+        : column(g, b).length - column(g, a).length);
+    return [
+      for (final c in order) ...[
+        DartHit(cs[c], 3, Ring.triple),
+        DartHit(cs[c], 1, Ring.singleOuter),
+      ],
+      if (ufo(g)) _bulls[1],
+    ];
+  }
+
+  @override
+  void onDart(PracticeGame g, int p, PracticeTurn t, PracticeDart d) {
+    final h = d.hit;
+    if (h == null || won(g)) {
+      _event(g, 'miss', {'p': p});
+      return;
+    }
+    final a = [...army(g)];
+    final dead = <Invader>[];
+    var kind = 'shot', col = -1, ufoHit = false;
+    if (h.ring == Ring.innerBull) {
+      kind = 'bomb';
+      final v = lowest(a);
+      if (v != null) {
+        col = v.c;
+        dead.addAll(a.where((x) => x.k == v.k && (x.c - v.c).abs() <= 1));
+      }
+    } else if (h.isBull) {
+      if (ufo(g)) {
+        kind = 'ufo';
+        ufoHit = true;
+        g.shared['ufo'] = false;
+      } else {
+        final v = lowest(a);
+        if (v != null) {
+          col = v.c;
+          dead.add(v);
+        }
+      }
+    } else {
+      col = cols(g).indexOf(h.number);
+      if (col < 0) {
+        _event(g, 'nocol', {'p': p, 'n': h.number});
+        return;
+      }
+      final list = column(g, col);
+      if (h.multiplier == 3) kind = 'laser';
+      dead.addAll(h.multiplier == 3 ? list : list.take(h.multiplier));
+    }
+    a.removeWhere(dead.contains);
+    g.shared['inv'] = a;
+    var pts = dead.fold<int>(0, (s, v) => s + v.points);
+    if (ufoHit) pts += ufoPts;
+    final cleared = a.isEmpty && (dead.isNotEmpty || ufoHit);
+    if (cleared) {
+      pts += waveBonus;
+      t.note = 'VAGUE ${wave(g)} NETTOYÉE ! +$waveBonus';
+    }
+    final st = g.stateOf(p);
+    st.score += pts;
+    st.hits += dead.length;
+    d.points = pts;
+    d.ok = dead.isNotEmpty || ufoHit;
+    _event(g, kind, {
+      'p': p,
+      'c': col,
+      'ids': [for (final v in dead) v.id],
+      'pts': pts,
+      'clear': cleared,
+    });
+    if (cleared) {
+      if (wave(g) >= waves) {
+        g.shared['won'] = true;
+      } else {
+        _spawn(g, wave(g) + 1);
+      }
+    }
+  }
+
+  @override
+  void onTurnEnd(PracticeGame g, int p, PracticeTurn t) {
+    if (won(g)) return;
+    final a = [for (final v in army(g)) v.down()];
+    final landed = a.where((v) => v.k >= kInvGround).toList();
+    var hp = shields(g);
+    if (landed.isNotEmpty) {
+      final rows = {for (final v in landed) v.k};
+      a.removeWhere((v) => rows.contains(v.k));
+      hp = max(0, hp - 1);
+      g.shared['hp'] = hp;
+      t.note = hp <= 0
+          ? 'LA BASE EST DÉTRUITE'
+          : 'LA BASE EST TOUCHÉE ! ($hp/$kInvShields)';
+    }
+    g.shared['inv'] = a;
+    final turns = ((g.shared['turns'] as int?) ?? 0) + 1;
+    g.shared['turns'] = turns;
+    g.shared['ufo'] = turns % 3 == 2;
+    _event(g, landed.isNotEmpty ? 'land' : 'march', {
+      'p': p,
+      'ids': [for (final v in landed) v.id],
+      'ufo': ufo(g)
+    });
+    if (a.isEmpty && hp > 0) {
+      if (wave(g) >= waves) {
+        g.shared['won'] = true;
+      } else {
+        _spawn(g, wave(g) + 1);
+      }
+    }
+  }
+}
+
+/// Envahisseurs, numéros des colonnes, vague, boucliers, soucoupe, gagné.
+({
+  List<Invader> army,
+  List<int> cols,
+  int wave,
+  int shields,
+  bool ufo,
+  bool won
+}) invadersState(PracticeGame g) => (
+      army: _Invaders.army(g),
+      cols: _Invaders.cols(g),
+      wave: _Invaders.wave(g),
+      shields: _Invaders.shields(g),
+      ufo: _Invaders.ufo(g),
+      won: _Invaders.won(g),
+    );

@@ -73,7 +73,8 @@ Future<void> showShareSheet(BuildContext context) => showAppSheet(
                   }
                 },
                 icon: const Icon(Icons.sms),
-                label: Text('ENVOYER PAR SMS', style: Tv.title(16, color: Colors.black)),
+                label: Text('ENVOYER PAR SMS',
+                    style: Tv.title(16, color: Colors.black)),
               ),
             ],
           );

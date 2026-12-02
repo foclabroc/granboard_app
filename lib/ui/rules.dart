@@ -1016,6 +1016,55 @@ String practiceRules(PracticeSettings s) {
         '# FIN',
         '- Après la dernière donne, le plus de jetons gagne.',
       ],
+    PracticeKind.duckShoot => [
+        '# BUT',
+        'Toucher le plus de canards en ${plural(s.roundsOrDefault, 'manche')}.',
+        '# LE STAND',
+        '- 3 rangées de canards défilent sur l\'eau, chacun porte un numéro '
+            '(jamais 2 fois le même dans une rangée).',
+        '- Après chaque fléchette, les rangées avancent d\'une place (le fond '
+            'et le devant vers la droite, le milieu vers la gauche) : un canard '
+            'qu\'on laisse passer finit par sortir, d\'autres arrivent.',
+        '# TIRER',
+        '- Simple du numéro : le canard de la rangée de DEVANT (10 points).',
+        '- Double : le canard du MILIEU (20 points).',
+        '- Triple : le canard du FOND (30 points).',
+        '- Pas de canard de ce numéro dans la rangée : PLOUF, rien.',
+        '# BONUS',
+        '- Canard d\'or : ses points comptent double.',
+        '- Bull (25 ou 50) : tire sur tous les canards d\'or du stand (50 '
+            'chacun) ; s\'il n\'y en a pas, 25 points.',
+        '- 3 canards touchés dans le même tour : CARTON PLEIN, +30.',
+        '# FIN',
+        '- Après la dernière manche, le plus de points gagne.',
+      ],
+    PracticeKind.invaders => [
+        '# BUT',
+        'Ensemble, repousser ${plural(s.goalOrDefault, 'vague')} '
+            'd\'envahisseurs avant qu\'ils détruisent la base.',
+        '# LES COLONNES',
+        '- Les envahisseurs avancent en 8 colonnes ; chaque colonne a un '
+            'numéro (tiré à chaque vague, affiché sous la colonne).',
+        '- Simple du numéro : abat le plus bas de la colonne.',
+        '- Double : les 2 plus bas.',
+        '- Triple : LASER, toute la colonne.',
+        '- Numéro sans colonne : tir perdu.',
+        '# BULL',
+        '- 25 : abat la SOUCOUPE si elle passe (+100, un tour sur 3), sinon '
+            'le plus bas de tous.',
+        '- Bull : BOMBE, le plus bas et ses 2 voisins de rangée.',
+        '# LA DESCENTE',
+        '- Après chaque tour, tous descendent d\'un cran.',
+        '- Au sol : leur rangée explose sur la base, -1 bouclier (3 au '
+            'départ). Plus de bouclier : la partie est perdue.',
+        '# POINTS',
+        '- 10, 20 ou 30 selon la créature (les plus hautes valent plus), '
+            'vague nettoyée +100 pour celui qui la finit.',
+        '- Les vagues suivantes sont plus grosses et partent plus bas.',
+        '# FIN',
+        '- Toutes les vagues repoussées : la Terre est sauvée ! Le podium '
+            'classe les points de chacun.',
+      ],
     PracticeKind.wallBreaker => [
         '# BUT',
         'Casser le plus de mur en ${plural(s.roundsOrDefault, 'manche')}.',

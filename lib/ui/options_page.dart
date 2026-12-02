@@ -586,71 +586,109 @@ Future<void> showBoardSkinSheet(BuildContext context) => showAppSheet(
     );
 
 /// Choix de l'animation du contour de la cible (fenêtre du bas) : un
-/// aperçu animé par style, à la couleur du profil principal.
-Future<void> showRingAnimSheet(BuildContext context) => showAppSheet(
+/// aperçu animé par style, à la couleur du joueur. Avec [player] : son
+/// animation à lui (gardée sur son compte, v0.6.42), « Par défaut » = le
+/// réglage général ; sans : le réglage général.
+Future<void> showRingAnimSheet(BuildContext context, {PlayerProfile? player}) =>
+    showAppSheet(
       context,
-      builder: (ctx) => ValueListenableBuilder<RingAnim>(
-        valueListenable: RingAnim.current,
-        builder: (ctx, cur, _) {
-          final color = PlayerStore.instance.owner?.color ?? Tv.gold;
+      builder: (ctx) => ListenableBuilder(
+        listenable: Listenable.merge([RingAnim.current, PlayerBoards.instance]),
+        builder: (ctx, _) {
+          final color =
+              player?.color ?? PlayerStore.instance.owner?.color ?? Tv.gold;
+          final RingAnim? cur = player == null
+              ? RingAnim.current.value
+              : PlayerBoards.instance.ringOf(player.key);
+          Future<void> choose(RingAnim? a) async {
+            if (player == null) {
+              RingAnim.choose(a!);
+              TvLink.instance.refresh();
+              return;
+            }
+            try {
+              await PlayerBoards.instance.setRing(player, a);
+              TvLink.instance.refresh();
+            } on ApiError catch (e) {
+              if (ctx.mounted) {
+                ScaffoldMessenger.of(ctx)
+                    .showSnackBar(SnackBar(content: Text(e.message)));
+              }
+            }
+          }
+
+          Widget card(RingAnim? a) {
+            final on = cur == a;
+            final shown = a ?? RingAnim.current.value;
+            return InkWell(
+              key: ValueKey('ring-${a?.id ?? 'default'}'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => choose(a),
+              child: Container(
+                width: 150,
+                padding: const EdgeInsets.all(8),
+                decoration: Glass.deco(r: 14, selected: on, shadow: false),
+                child: Column(
+                  children: [
+                    Opacity(
+                      opacity: a == null ? .6 : 1,
+                      child: AnimatedDartboard(
+                          size: 104,
+                          hits: const [],
+                          dartColor: color,
+                          skin: player == null
+                              ? null
+                              : PlayerBoards.instance.of(player.key),
+                          ring: shown),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(a == null ? 'PAR DÉFAUT' : a.name.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style:
+                            Tv.title(16, color: on ? Tv.goldLight : Tv.text)),
+                    Text(
+                        a == null
+                            ? 'Comme le réglage général (${shown.name})'
+                            : a.help,
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: Tv.label(11)),
+                  ],
+                ),
+              ),
+            );
+          }
+
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const TvSection('Animation du contour',
-                    padding: EdgeInsets.only(bottom: 10)),
+                TvSection(
+                    player == null
+                        ? 'Animation du contour'
+                        : 'Animation du contour de ${player.name}',
+                    padding: const EdgeInsets.only(bottom: 10)),
                 Wrap(
                   spacing: 12,
                   runSpacing: 12,
                   children: [
-                    for (final a in RingAnim.all)
-                      InkWell(
-                        key: ValueKey('ring-${a.id}'),
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () {
-                          RingAnim.choose(a);
-                          TvLink.instance.refresh();
-                        },
-                        child: Container(
-                          width: 150,
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                                color: cur == a ? Tv.gold : Tv.line,
-                                width: cur == a ? 2.5 : 1),
-                          ),
-                          child: Column(
-                            children: [
-                              AnimatedDartboard(
-                                  size: 104,
-                                  hits: const [],
-                                  dartColor: color,
-                                  ring: a),
-                              const SizedBox(height: 6),
-                              Text(a.name.toUpperCase(),
-                                  textAlign: TextAlign.center,
-                                  style: Tv.title(16,
-                                      color:
-                                          cur == a ? Tv.goldLight : Tv.text)),
-                              Text(a.help,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Tv.label(11)),
-                            ],
-                          ),
-                        ),
-                      ),
+                    if (player != null) card(null),
+                    for (final a in RingAnim.all) card(a),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                    'Quand aucune fléchette n\'est plantée. S\'applique '
-                    'partout, écran TV compris (sur la TV allégée, '
-                    'l\'animation est figée).',
+                    player == null
+                        ? 'Quand aucune fléchette n\'est plantée. S\'applique '
+                            'partout, écran TV compris, sauf aux joueurs qui '
+                            'ont choisi la leur (sur la TV allégée, '
+                            'l\'animation est figée).'
+                        : 'Quand c\'est au tour de ${player.name} et qu\'aucune '
+                            'fléchette n\'est plantée. Gardée sur son compte : '
+                            'elle le suit sur tous les téléphones et la TV.',
                     style: Tv.label(12)),
               ],
             ),

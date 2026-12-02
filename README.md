@@ -121,7 +121,7 @@ Un match en plusieurs **legs** : 3, 5, 7, 9, 11 ou 13 legs, le premier à la maj
 | **Pirates** | Bull seulement : un navire coule tous les 200 points, puis chance au trésor. 15 manches. |
 | **Contre la montre** | Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours, le meilleur temps gagne. |
 
-### Party (34 jeux)
+### Party (36 jeux)
 
 ![Party](docs/screenshots/party.jpg)
 
@@ -151,7 +151,7 @@ Des jeux de soirée, la plupart à plusieurs.
 | **Cross** | Traverse la cible d'un bord à l'autre case après case (D11, grand 11, T11, petit 11, 25, bull, 25, petit 6, T6, grand 6, D6), horizontale, verticale ou au hasard. Le premier arrivé gagne ; en solo, bats ton record de fléchettes. |
 | **Grand Prix** | Course de voitures : ton numéro fait avancer ta voiture, le bull donne un turbo, le numéro d'un adversaire lui fait faire un tête-à-queue. |
 
-Les 11 jeux « arcade » (v0.6.27) ont chacun leur propre écran animé à la place de la cible (la cible reste en petit à côté) :
+Les jeux « arcade » ont chacun leur propre écran animé à la place de la cible (la cible reste en petit à côté) :
 
 | Jeu | Règle |
 |---|---|
@@ -168,6 +168,8 @@ Les 11 jeux « arcade » (v0.6.27) ont chacun leur propre écran animé à la pl
 | **Poker Darts** | Chaque fléchette tire une carte (numéro = valeur, anneau = couleur, bull = joker) : 2 tours par donne pour faire la meilleure main de poker, le croupier distribue sur une vraie table de casino. |
 | **Casse-mur** | Un mur neuf et 3 boulets par tour : là où tu vises sur la cible, tu touches le mur. Plus l'anneau est fort, plus le trou est gros ; fer et TNT dès la manche 2. |
 | **Zombies** | Coopératif : abats chaque zombie en touchant sa cible exacte (T17, D8…) avant qu'il morde la base. |
+| **Tir aux canards** | Stand de fête foraine : 3 rangées de canards numérotés défilent ; simple = devant (10), double = milieu (20), triple = fond (30), canard d'or ×2, bull = tous les canards d'or. 3 canards dans le tour = carton plein. |
+| **Envahisseurs** | Coopératif : les envahisseurs descendent en 8 colonnes numérotées ; simple = le plus bas, double = les 2 plus bas, triple = laser sur toute la colonne, 25 = soucoupe, bull = bombe. Au sol : un bouclier en moins. |
 
 **Poker Darts** : chaque fléchette tire une carte (numéro = valeur, de l'as au roi ; anneau = couleur : simple intérieur ♣, triple ♦, simple extérieur ♥, double ♠ ; 25 et bull = joker). Le 14 au 20 brûle la carte. Sur la cible, chaque case encore jouable porte son symbole, les cartes déjà tirées s'éteignent et l'as, le valet, la dame et le roi sont posés sur le 1, le 11, le 12 et le 13. Après 2 tours, abattage : jetons selon la main (paire 10 … quinte flush royale 150) et +50 à la meilleure main (départagée à la hauteur, puis aux cartes restantes). L'abattage reste affiché jusqu'à la fléchette suivante.
 
@@ -178,6 +180,10 @@ Les 11 jeux « arcade » (v0.6.27) ont chacun leur propre écran animé à la pl
 **Casse-mur** : un mur neuf de 63 briques et 3 boulets par tour ; l'endroit visé sur la cible est l'endroit touché sur le mur. Simple = 2 briques, double = une croix, triple ou 25 = un carré, bull = un gros losange. Brique 10, fer 30 (il faut 2 coups ou un coup fort), TNT 20 qui fait sauter ses voisines en chaîne ; +100 et tour fini quand le mur tombe.
 
 ![Casse-mur](docs/screenshots/casse_mur.jpg)
+
+| Tir aux canards | Envahisseurs |
+|---|---|
+| ![Tir aux canards](docs/screenshots/canards.jpg) | ![Envahisseurs](docs/screenshots/envahisseurs.jpg) |
 
 ### Joueurs virtuels et invités
 
@@ -268,7 +274,8 @@ Installe le même APK sur l'Android TV, ou passe une tablette en « mode écran 
 | | |
 |---|---|
 | **Fonds illustrés partout** (plus de choix de thème depuis la v0.6.35) : chaque jeu a le sien (01, Cricket, Medley, Entraînement, Party, Bowling, Golf, Football, Chat et Souris, Paint, Contre la montre, Grand Prix), les menus aussi (accueil = grande salle de finale, Tournois, En ligne, Options, et un bar à fléchettes pour Joueurs / Classements / Stats / écran d'attente TV). Fonds animés (zoom lent), figés sur la TV en affichage allégé. | ![Thèmes](docs/screenshots/themes.jpg) |
-| **9 cibles** : Réaliste, Classique, Pub en bois, Électro, Néon, Or noir, Glace, Sakura, Braise. Une cible générale, et une cible par joueur qui le suit sur tous les téléphones, la TV et en ligne. | ![Cibles](docs/screenshots/cibles.jpg) |
+| **Habillage en verre** (v0.6.42) : panneaux, tuiles, bandeaux et boutons en verre transparent, le fond illustré passe au travers, avec un liseré blanc et un reflet clair ; la ligne choisie et le joueur en cours en verre teinté. Version sans flou, fluide aussi sur la TV. | ![Verre](docs/screenshots/verre.jpg) |
+| **9 cibles** : Réaliste, Classique, Pub en bois, Électro, Néon, Or noir, Glace, Sakura, Braise. Une cible générale, et une cible par joueur qui le suit sur tous les téléphones, la TV et en ligne. Animation du contour au choix (Options, ou Ma page › Personnaliser). | ![Cibles](docs/screenshots/cibles.jpg) |
 
 ## Son et annonceur
 

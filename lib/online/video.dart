@@ -469,11 +469,8 @@ class _VideoBubbleState extends State<VideoBubble> {
                         width: max(w, 176),
                         height: 38,
                         margin: const EdgeInsets.only(top: 2),
-                        decoration: BoxDecoration(
-                          color: Tv.panel,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Tv.line),
-                        ),
+                        decoration: Glass.deco(r: 10, shadow: false),
+                        foregroundDecoration: Glass.sheen(10),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
