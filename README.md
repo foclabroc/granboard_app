@@ -126,6 +126,7 @@ Un match en plusieurs **legs** : 3, 5, 7, 9, 11 ou 13 legs, le premier à la maj
 | **Spider** | Abats des araignées en ramenant leur nombre à 0 pile, avec bonus. 15 manches. | <img src="docs/screenshots/jeux/pr_spider.jpg" width="200"> |
 | **Pirates** | Bull seulement : un navire coule tous les 200 points, puis chance au trésor. 15 manches. | <img src="docs/screenshots/jeux/pr_pirates.jpg" width="200"> |
 | **Contre la montre** | Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours, le meilleur temps gagne. | <img src="docs/screenshots/jeux/pr_timeAttack.jpg" width="200"> |
+| **Tour d'horloge** | La cible devient une horloge dorée : pars de midi (le 20) et fais le tour dans le sens des aiguilles jusqu'à revenir au 20. Les cadrans s'allument, l'aiguille avance ; le moins de fléchettes possible. Option doubles ou triples seulement. | <img src="docs/screenshots/jeux/pr_clockTour.jpg" width="200"> |
 
 ### Party (36 jeux)
 
@@ -176,6 +177,7 @@ Les jeux « arcade » ont chacun leur propre écran animé à la place de la cib
 | **Zombies** | Coopératif : abats chaque zombie en touchant sa cible exacte (T17, D8…) avant qu'il morde la base. | <img src="docs/screenshots/jeux/pr_zombies.jpg" width="200"> |
 | **Tir aux canards** | Stand de fête foraine : 3 rangées de canards numérotés défilent ; simple = devant (10), double = milieu (20), triple = fond (30), canard d'or ×2, bull = tous les canards d'or. 3 canards dans le tour = carton plein. | <img src="docs/screenshots/jeux/pr_duckShoot.jpg" width="200"> |
 | **Envahisseurs** | Coopératif : les envahisseurs descendent en 8 colonnes numérotées ; simple = le plus bas, double = les 2 plus bas, triple = laser sur toute la colonne, 25 = soucoupe, bull = bombe. Au sol : un bouclier en moins. | <img src="docs/screenshots/jeux/pr_invaders.jpg" width="200"> |
+| **Nine Lives** | Du 1 au 20 dans l'ordre, 3, 5 ou 9 vies : une volée sans avancer coûte une vie. Le premier au bout du 20 gagne, ou le dernier en vie. | <img src="docs/screenshots/jeux/pr_nineLives.jpg" width="200"> |
 
 **Poker Darts** : chaque fléchette tire une carte (numéro = valeur, de l'as au roi ; anneau = couleur : simple intérieur ♣, triple ♦, simple extérieur ♥, double ♠ ; 25 et bull = joker). Le 14 au 20 brûle la carte. Sur la cible, chaque case encore jouable porte son symbole, les cartes déjà tirées s'éteignent et l'as, le valet, la dame et le roi sont posés sur le 1, le 11, le 12 et le 13. Après 2 tours, abattage : jetons selon la main (paire 10 … quinte flush royale 150) et +50 à la meilleure main (départagée à la hauteur, puis aux cartes restantes). L'abattage reste affiché jusqu'à la fléchette suivante.
 

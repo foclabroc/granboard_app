@@ -459,6 +459,8 @@ const kGameTints = <String, Color>{
   'pr_pokerDarts': Color(0xFF1F7A4A),
   'pr_duckShoot': Color(0xFFC0393B),
   'pr_invaders': Color(0xFF5A3FC0),
+  'pr_nineLives': Color(0xFFC0393B),
+  'pr_clockTour': Color(0xFFB8892A),
 };
 
 /// Couleur de la bande pour l'icône [asset] (null = rampe par défaut).
@@ -532,6 +534,8 @@ IconData practiceIcon(PracticeKind k) => switch (k) {
       PracticeKind.pokerDarts => Icons.style,
       PracticeKind.duckShoot => Icons.flutter_dash,
       PracticeKind.invaders => Icons.rocket_launch,
+      PracticeKind.nineLives => Icons.favorite,
+      PracticeKind.clockTour => Icons.schedule,
     };
 
 IconData x01Icon(int start) => switch (start) {

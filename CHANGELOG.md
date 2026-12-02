@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.46
+
+- **Nouveau jeu Party : Nine Lives** : du 1 au 20 dans l'ordre, toute touche du bon numéro fait avancer (plusieurs numéros par volée possibles). Une volée sans avancer coûte une vie (3, 5 ou 9 vies au choix) ; à 0, éliminé. Le premier au bout du 20 gagne, ou le dernier en vie. Les numéros passés s'allument à la couleur du joueur sur la cible.
+- **Nouvel entraînement : Tour d'horloge** : la cible devient une horloge dorée avec des engrenages transparents qui tournent derrière le cadran. On part de midi (le 20) et on fait le tour dans le sens des aiguilles (20, 1, 18, 4… 12, 5) jusqu'à revenir au 20. Chaque cadran touché s'allume, l'aiguille d'horloge ancienne pivote vers le suivant (tic-tac, cloche au retour à midi). Pas de vies : score en fléchettes. Option doubles ou triples seulement.
+- Icônes des deux jeux.
+
 ## v0.6.45
 
 - **Box Android TV sans téléphone** : sur l'écran du code et l'écran d'attente, bouton « UTILISER CETTE BOX SANS TÉLÉPHONE » (la box devient l'appareil qui joue : cible en Bluetooth, comptes, parties). Retour en mode écran : TV › « CET APPAREIL DEVIENT UN ÉCRAN ».

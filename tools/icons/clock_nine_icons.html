@@ -1,0 +1,93 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<svg id="clock" width="512" height="512" viewBox="-256 -256 512 512" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2a3550"/><stop offset=".6" stop-color="#121829"/><stop offset="1" stop-color="#06080f"/></radialGradient>
+ <radialGradient id="face" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#22304c"/><stop offset=".7" stop-color="#0d1322"/><stop offset="1" stop-color="#04060c"/></radialGradient>
+ <linearGradient id="bz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".3" stop-color="#e8b63c"/><stop offset=".55" stop-color="#6e4f0e"/><stop offset=".8" stop-color="#e0ad3a"/><stop offset="1" stop-color="#4e380a"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d5a12"/><stop offset=".5" stop-color="#fff0b8"/><stop offset="1" stop-color="#b3851f"/></linearGradient>
+ <radialGradient id="gf"><stop offset=".55" stop-color="#e8b63c" stop-opacity=".04"/><stop offset="1" stop-color="#e8b63c" stop-opacity=".28"/></radialGradient>
+ <radialGradient id="lit" cx="35%" cy="30%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f0c04a"/><stop offset="1" stop-color="#8a6512"/></radialGradient>
+ <radialGradient id="glass" cx="30%" cy="20%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <clipPath id="fc"><circle r="168"/></clipPath>
+ <filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="4" dy="7" stdDeviation="5" flood-opacity=".65"/></filter>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<rect x="-256" y="-256" width="512" height="512" fill="url(#bg)"/>
+<g id="sparks" fill="#ffd877"></g>
+<circle r="214" cy="14" fill="#000" opacity=".6" filter="url(#glow)"/>
+<circle r="212" fill="url(#bz)"/><circle r="196" fill="#0a0d16"/><circle r="191" fill="none" stroke="url(#bz)" stroke-width="4"/>
+<circle r="184" fill="url(#face)"/>
+<g clip-path="url(#fc)" id="gears"></g>
+<g id="ticks"></g><g id="dials"></g>
+<g filter="url(#sh)" transform="rotate(54)">
+ <path d="M-5 60 L-7.5 -110 L7.5 -110 L5 60Z" fill="url(#gold)"/>
+ <circle cy="54" r="15" fill="none" stroke="url(#gold)" stroke-width="7"/>
+ <circle cy="-104" r="15" fill="none" stroke="url(#gold)" stroke-width="7"/>
+ <path d="M-8 -118 L0 -136 L8 -118 L0 -112Z" fill="url(#gold)"/>
+</g>
+<g filter="url(#sh)" transform="rotate(-62)">
+ <path d="M-4 30 L-5.5 -62 L5.5 -62 L4 30Z" fill="url(#gold)"/>
+ <circle cy="-60" r="11" fill="none" stroke="url(#gold)" stroke-width="6"/>
+ <path d="M-7 -70 L0 -84 L7 -70 L0 -66Z" fill="url(#gold)"/>
+</g>
+<line y1="30" y2="-150" stroke="#d7262f" stroke-width="3" transform="rotate(160)"/>
+<circle r="16" fill="url(#bz)" stroke="#3a2a08" stroke-width="2"/><circle r="5" fill="#3a2a08"/>
+<circle r="184" fill="url(#glass)"/>
+</svg>
+<svg id="heart" width="512" height="512" viewBox="-256 -256 512 512" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <radialGradient id="bg2" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a1424"/><stop offset=".6" stop-color="#170a14"/><stop offset="1" stop-color="#07050a"/></radialGradient>
+ <radialGradient id="hg" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#ff8a8f"/><stop offset=".35" stop-color="#e5232f"/><stop offset=".8" stop-color="#8f0a17"/><stop offset="1" stop-color="#4d040c"/></radialGradient>
+ <radialGradient id="hgs" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#ff9da1"/><stop offset=".4" stop-color="#c81e2a"/><stop offset="1" stop-color="#3d030a"/></radialGradient>
+ <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".35" stop-color="#e8b63c"/><stop offset=".7" stop-color="#7a5812"/><stop offset="1" stop-color="#e0ad3a"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6fb"/><stop offset=".5" stop-color="#8d95a6"/><stop offset="1" stop-color="#3b414e"/></linearGradient>
+ <linearGradient id="flight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#e8b63c"/><stop offset="1" stop-color="#7a5812"/></linearGradient>
+ <filter id="sh2" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="5" dy="9" stdDeviation="7" flood-opacity=".7"/></filter>
+ <filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+ <path id="hp" d="M0 70 C-40 40 -150 -10 -150 -95 C-150 -150 -105 -185 -60 -185 C-25 -185 -5 -165 0 -140 C5 -165 25 -185 60 -185 C105 -185 150 -150 150 -95 C150 -10 40 40 0 70Z"/>
+</defs>
+<rect x="-256" y="-256" width="512" height="512" fill="url(#bg2)"/>
+<g id="sparks2" fill="#ffb3c0"></g>
+<use href="#hp" transform="translate(0 70) scale(1.12)" fill="#ff2a3d" opacity=".45" filter="url(#bl)"/>
+<!-- petits cœurs (vies) -->
+<g id="minis"></g>
+<g filter="url(#sh2)" transform="translate(0 64)">
+ <!-- fléchette : arrière (derrière le cœur) -->
+ <g transform="rotate(-38)">
+  <rect x="-200" y="-5" width="120" height="10" rx="5" fill="url(#steel)"/>
+  <path d="M-250 0 L-205 -34 L-178 -34 L-198 0 L-178 34 L-205 34Z" fill="url(#flight)" stroke="#5c420d" stroke-width="2"/>
+  <rect x="-215" y="-9" width="40" height="18" rx="6" fill="url(#g2)"/>
+ </g>
+ <use href="#hp" fill="url(#hg)" stroke="#3d030a" stroke-width="3"/>
+ <use href="#hp" fill="none" stroke="url(#g2)" stroke-width="7" transform="scale(.93) translate(0 -6)" opacity=".9"/>
+ <path d="M-118 -120 C-110 -160 -70 -168 -48 -150 C-80 -150 -100 -135 -110 -100Z" fill="#fff" opacity=".55"/>
+ <ellipse cx="85" cy="-140" rx="14" ry="8" fill="#fff" opacity=".35" transform="rotate(30 85 -140)"/>
+ <!-- fléchette : pointe qui ressort -->
+ <g transform="rotate(-38)">
+  <path d="M128 -4.5 L186 -1.8 L212 0 L186 1.8 L128 4.5Z" fill="url(#steel)" stroke="#2b2f38" stroke-width="1"/>
+ </g>
+ <text y="-30" text-anchor="middle" font-family="Barlow, Arial Black, sans-serif" font-weight="900" font-style="italic" font-size="120" fill="url(#g2)" stroke="#3d030a" stroke-width="5" paint-order="stroke">9</text>
+</g>
+</svg>
+<script>
+const NS='http://www.w3.org/2000/svg';
+const pt=(r,a)=>{a=a*Math.PI/180;return[r*Math.sin(a),-r*Math.cos(a)]};
+function el(p,t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+// engrenages
+function gear(p,cx,cy,R,teeth,spokes,op,rot){const r0=R*.84,st=360/teeth;let d='';for(let k=0;k<teeth;k++){const a=k*st+rot;const q=[pt(r0,a-st*.32),pt(R,a-st*.2),pt(R,a+st*.2),pt(r0,a+st*.32),pt(r0,a+st*.68)];d+=(k?'L':'M')+q.map(v=>v.join(' ')).join('L')}
+ const g=el(p,'g',{transform:`translate(${cx} ${cy})`,opacity:op});el(g,'path',{d:d+'Z',fill:'url(#gf)',stroke:'#e8b63c','stroke-width':1.6});
+ el(g,'circle',{r:R*.62,fill:'none',stroke:'#e8b63c','stroke-width':R*.08});for(let k=0;k<spokes;k++){const[a,b]=pt(R*.22,k*360/spokes+rot),[c,e]=pt(R*.62,k*360/spokes+rot);el(g,'line',{x1:a,y1:b,x2:c,y2:e,stroke:'#e8b63c','stroke-width':R*.1,'stroke-linecap':'round'})}el(g,'circle',{r:R*.22,fill:'none',stroke:'#e8b63c','stroke-width':2.5})}
+const G=document.getElementById('gears');gear(G,-40,52,84,24,6,.55,3);gear(G,78,-30,54,16,4,.5,8);gear(G,44,98,38,12,4,.45,0);gear(G,-90,-70,46,14,7,.42,5);
+const T=document.getElementById('ticks');for(let k=0;k<60;k++){const big=k%3==0,[a,b]=pt(big?160:164,k*6),[c,d]=pt(172,k*6);el(T,'line',{x1:a,y1:b,x2:c,y2:d,stroke:'#e8b63c','stroke-opacity':big?.9:.45,'stroke-width':big?3:1.4})}
+// cadrans : les 7 premiers allumés (20 → 13), le 6 visé
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];const D=document.getElementById('dials');
+ORDER.forEach((n,i)=>{const[x,y]=pt(132,i*18);const lit=i<5,aim=i==5;
+ if(aim)el(D,'circle',{cx:x,cy:y,r:24,fill:'#ffd877',opacity:.55,filter:'url(#glow)'});
+ el(D,'circle',{cx:x,cy:y,r:17,fill:lit?'url(#lit)':aim?'#3a3115':'#111829',stroke:'url(#bz)','stroke-width':2.5});
+ const t=el(D,'text',{x:x,y:y+6,'text-anchor':'middle','font-family':'Barlow, Arial, sans-serif','font-weight':800,'font-size':16,fill:lit?'#2a1d04':aim?'#ffd877':'#d9deea'});t.textContent=n});
+// étincelles
+function sparks(id,n,seed){const S=document.getElementById(id);let s=seed;const r=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<n;i++){const x=r()*500-250,y=r()*500-250;if(Math.hypot(x,y)<215)continue;el(S,'circle',{cx:x,cy:y,r:.8+r()*2.2,opacity:.3+r()*.6})}}
+sparks('sparks',60,7);sparks('sparks2',70,3);
+// petits cœurs autour du grand
+const M=document.getElementById('minis');for(let i=0;i<8;i++){const a=-150+i*(300/7),[x,y]=pt(205,a);el(M,'use',{href:'#hp',transform:`translate(${x} ${y+40}) scale(.12)`,fill:'url(#hgs)',stroke:'#e8b63c','stroke-width':14,opacity:.9})}
+</script></body></html>

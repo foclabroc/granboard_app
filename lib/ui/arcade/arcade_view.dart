@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../game/practice.dart';
 import 'bowls_scene.dart';
+import 'clock_scene.dart';
 import 'conqueror_scene.dart';
 import 'connect4_scene.dart';
 import 'duck_scene.dart';
@@ -42,6 +43,7 @@ Widget? arcadeScene(PracticeGame g, Color Function(int) colorOf) {
     PracticeKind.pokerDarts => PokerScene(key: key, game: g, colorOf: colorOf),
     PracticeKind.duckShoot => DuckScene(key: key, game: g, colorOf: colorOf),
     PracticeKind.invaders => InvadersScene(key: key, game: g, colorOf: colorOf),
+    PracticeKind.clockTour => ClockScene(key: key, game: g, colorOf: colorOf),
     _ => null,
   };
 }

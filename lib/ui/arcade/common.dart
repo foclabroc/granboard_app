@@ -108,6 +108,20 @@ void arcadeSounds(PracticeGame g, Map<String, dynamic> e) {
       } else if (type == 'miss') {
         arcadeSfx('thud', volume: .4);
       }
+    case PracticeKind.clockTour:
+      // tic-tac de l'aiguille, puis la cloche au retour à midi
+      switch (type) {
+        case 'tick':
+          arcadeSfx('click', volume: .9);
+          arcadeSfx('click', volume: .6, delayMs: 260);
+          arcadeSfx('dk_ding', volume: .45, delayMs: 380);
+        case 'noon':
+          arcadeSfx('click', volume: .9);
+          arcadeSfx('dk_bell', delayMs: 300);
+          arcadeSfx('levelup', volume: .6, delayMs: 900);
+        case 'miss':
+          arcadeSfx('thud', volume: .3);
+      }
     case PracticeKind.duckShoot:
       // carabine à bouchon, puis le canard touché (ding + couac) ou l'eau
       arcadeSfx('dk_cork', volume: .9);

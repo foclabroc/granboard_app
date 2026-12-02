@@ -1038,6 +1038,50 @@ String practiceRules(PracticeSettings s) {
         '# FIN',
         '- Après la dernière manche, le plus de points gagne.',
       ],
+    PracticeKind.nineLives => [
+        '# BUT',
+        'Faire le tour de la cible dans l\'ordre, du 1 au 20, sans perdre '
+            'toutes ses vies.',
+        '# AVANCER',
+        '- Vise le 1, puis le 2, et ainsi de suite jusqu\'au 20.',
+        '- Simple, double ou triple : toute touche sur le bon numéro te fait '
+            'passer au suivant. Le bull ne compte pas.',
+        '- Plusieurs numéros peuvent tomber dans la même volée (1, 2, 3 en '
+            '3 fléchettes).',
+        '- Les numéros déjà passés s\'allument à ta couleur sur la cible.',
+        '# LES VIES',
+        '- Chacun part avec ${plural(s.goalOrDefault, 'vie')}.',
+        '- Une volée de 3 fléchettes sans avancer coûte une vie.',
+        '- À 0 vie, tu es éliminé.',
+        '# FIN',
+        '- Le premier qui touche le 20 gagne tout de suite.',
+        '- À plusieurs, le dernier joueur encore en vie gagne aussi.',
+        '- Sinon, le plus avancé gagne (puis celui qui a le plus de vies).',
+      ],
+    PracticeKind.clockTour => [
+        '# BUT',
+        'Faire le tour de l\'horloge, de midi à midi, avec le moins de '
+            'fléchettes possible.',
+        '# LE CADRAN',
+        '- La cible devient une horloge : le 20 est à midi.',
+        '- Ordre des aiguilles : ${kClockOrder.join(', ')}.',
+        '- Le dernier cadran est le retour au 20 : 21 cadrans en tout.',
+        '# AVANCER',
+        if (s.has('double'))
+          '- Doubles seulement : il faut toucher le double du cadran.'
+        else if (s.has('triple'))
+          '- Triples seulement : il faut toucher le triple du cadran.'
+        else
+          '- Simple, double ou triple : toute touche sur le bon numéro '
+              'compte.',
+        '- Chaque cadran touché s\'allume et l\'aiguille passe au suivant.',
+        '- Tu peux avancer de plusieurs cadrans dans le même tour.',
+        '- Pas de vies : on compte les fléchettes.',
+        '# FIN',
+        '- Le premier revenu à midi gagne. En solo, bats ton record de '
+            'fléchettes.',
+        '- Au bout de 40 manches, le plus avancé gagne.',
+      ],
     PracticeKind.invaders => [
         '# BUT',
         'Ensemble, repousser ${plural(s.goalOrDefault, 'vague')} '

@@ -76,6 +76,9 @@ enum PracticeKind {
   // v0.6.42
   duckShoot,
   invaders,
+  // v0.6.46
+  nineLives,
+  clockTour,
 }
 
 /// Réglages proposés pour chaque jeu.
@@ -382,6 +385,12 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
   PracticeKind.invaders: PracticeInfo('Envahisseurs',
       'Coopératif : les envahisseurs descendent en 8 colonnes numérotées. Simple = le plus bas de la colonne, double = les 2 plus bas, triple = laser sur toute la colonne. 25 : la soucoupe (+100) ; bull : bombe. Un cran plus bas après chaque tour ; au sol, la base perd un bouclier (3). Tenez toutes les vagues !',
       goalLabel: 'Vagues', goals: [3, 5, 8], defaultGoal: 5, party: true),
+  PracticeKind.nineLives: PracticeInfo('Nine Lives',
+      'Fais le tour de la cible dans l\'ordre, du 1 au 20. Simple, double ou triple : toute touche du bon numéro fait avancer. Une volée sans avancer coûte une vie ; à 0, éliminé. Le premier au bout du 20 gagne, ou le dernier en vie.',
+      goalLabel: 'Vies', goals: [3, 5, 9], defaultGoal: 3, party: true),
+  PracticeKind.clockTour: PracticeInfo('Tour d\'horloge',
+      'La cible devient une horloge : pars de midi (le 20) et fais le tour dans le sens des aiguilles (20, 1, 18, 4… 12, 5) pour revenir au 20. Chaque cadran touché s\'allume et l\'aiguille avance. Le moins de fléchettes possible.',
+      options: {'double': 'Doubles seulement', 'triple': 'Triples seulement'}),
   PracticeKind.timeAttack: PracticeInfo('Contre la montre',
       'Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours (de « suivant » à ta dernière fléchette). Bust = retour au score de début de manche. Le meilleur temps gagne.',
       goalLabel: 'Départ',
@@ -394,6 +403,11 @@ const kPracticeInfo = <PracticeKind, PracticeInfo>{
 String practiceScoreText(String? kind, num v) {
   if (kind == PracticeKind.timeAttack.name) {
     return v <= -100000 ? '—' : formatChrono(-v * 1000);
+  }
+  if (kind == PracticeKind.clockTour.name) {
+    return v > kClockSteps
+        ? plural(1000 - v.toInt(), 'fléchette')
+        : '${v.toInt()}/$kClockSteps';
   }
   if (kind == PracticeKind.cross.name) {
     return v > kCrossSteps
@@ -917,6 +931,8 @@ abstract class PracticeRules {
         PracticeKind.duckShoot => _Ducks(s),
         PracticeKind.invaders => _Invaders(s),
         PracticeKind.timeAttack => _TimeAttack(s),
+        PracticeKind.nineLives => _NineLives(s),
+        PracticeKind.clockTour => _ClockTour(s),
       };
 
   void init(PracticeGame g, int p, PracticePlayer st) {}
@@ -3614,3 +3630,202 @@ class _Cross extends PracticeRules {
     return st.done ? '${st.darts} fl.' : '${st.step}/$kCrossSteps';
   }
 }
+
+// ─── Nine Lives (Party) ───
+
+/// Du 1 au 20 dans l'ordre ; toute touche du bon numéro avance (plusieurs
+/// numéros possibles dans une volée). Volée sans avancer = une vie en moins
+/// (3, 5 ou 9 vies) ; à 0, éliminé. Le premier au bout gagne, sinon le
+/// dernier en vie.
+class _NineLives extends PracticeRules {
+  _NineLives(super.s);
+
+  int get _lives => s.goalOrDefault;
+  int targetOf(PracticeGame g, int p) => min(20, g.stateOf(p).step + 1);
+
+  @override
+  void init(PracticeGame g, int p, PracticePlayer st) => st.lives = _lives;
+  @override
+  bool get goalEndsGame => true;
+  // une volée = avancer ou perdre une vie : 20 + vies tours au plus
+  @override
+  int? roundLimit(PracticeGame g) => 20 + _lives + 1;
+  @override
+  String rulesLabel(PracticeGame g) => '1 à 20 · ${plural(_lives, 'vie')}';
+  @override
+  String target(PracticeGame g, int p) => '${targetOf(g, p)}';
+  @override
+  List<DartHit> zones(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    return st.done || st.out ? const [] : _numberZones(targetOf(g, p));
+  }
+
+  @override
+  void onDart(PracticeGame g, int p, PracticeTurn t, PracticeDart d) {
+    final st = g.stateOf(p);
+    final h = d.hit;
+    if (h == null || h.isBull || st.done) return;
+    if (h.number != targetOf(g, p)) return;
+    d.ok = true;
+    d.points = 1;
+    st.step++;
+    st.score = st.step;
+    if (st.step >= 20) {
+      st.done = true;
+      t.note = 'TOUR COMPLET !';
+    }
+  }
+
+  @override
+  void onTurnEnd(PracticeGame g, int p, PracticeTurn t) {
+    final st = g.stateOf(p);
+    if (st.done || t.darts.any((d) => d.ok)) return;
+    st.lives--;
+    if (st.lives <= 0) {
+      st.lives = 0;
+      st.out = true;
+      st.v['outRound'] = g.round;
+      t.note = '${g.players[p].name.toUpperCase()} ÉLIMINÉ !';
+    } else {
+      t.note = st.lives == 1 ? 'DERNIÈRE VIE !' : 'UNE VIE EN MOINS';
+    }
+  }
+
+  /// Dernier en vie (à plusieurs).
+  @override
+  bool over(PracticeGame g) =>
+      g.players.length > 1 &&
+      [for (var i = 0; i < g.players.length; i++) g.stateOf(i)]
+              .where((x) => !x.out)
+              .length <=
+          1;
+
+  @override
+  int compare(PracticeGame g, int a, int b) {
+    final x = g.stateOf(a), y = g.stateOf(b);
+    int k(PracticePlayer s) => s.done ? 2 : (s.out ? 0 : 1);
+    if (k(x) != k(y)) return k(y) - k(x);
+    if (x.out && y.out) {
+      final r = (y.v['outRound'] ?? 0) - (x.v['outRound'] ?? 0);
+      if (r != 0) return r;
+    }
+    if (x.step != y.step) return y.step - x.step;
+    return y.lives - x.lives;
+  }
+
+  @override
+  String scoreText(PracticeGame g, int p) => '${g.stateOf(p).step}/20';
+  @override
+  String info(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    if (st.out) return 'ÉLIMINÉ';
+    return 'VIES ${st.lives}/$_lives';
+  }
+
+  /// Numéros déjà passés par le joueur en cours, à sa couleur.
+  @override
+  List<PaintedZone> painted(PracticeGame g) {
+    final p = g.current;
+    final st = g.stateOf(p);
+    return [
+      for (var n = 1; n <= min(20, st.step); n++)
+        PaintedZone(_numberZones(n), p, false)
+    ];
+  }
+}
+
+// ─── Tour d'horloge (entraînement) ───
+
+/// Cadrans dans l'ordre de l'horloge : de midi (20) au 5, puis retour au 20.
+const kClockOrder = [...kArcadeBoardOrder, 20];
+const kClockSteps = 21;
+
+/// La cible devient une horloge : 20, 1, 18… 5 puis le 20 à nouveau. Toute
+/// touche du bon numéro avance (doubles / triples seulement en option).
+/// Score = cadrans, puis 1000 − fléchettes une fois le tour fini.
+class _ClockTour extends PracticeRules {
+  _ClockTour(super.s);
+
+  int targetOf(PracticeGame g, int p) =>
+      kClockOrder[min(kClockSteps - 1, g.stateOf(p).step)];
+
+  bool _ok(DartHit h, int n) {
+    if (h.isBull || h.number != n) return false;
+    if (s.has('double')) return h.ring == Ring.double;
+    if (s.has('triple')) return h.ring == Ring.triple;
+    return true;
+  }
+
+  @override
+  bool get goalEndsGame => true;
+  @override
+  int? roundLimit(PracticeGame g) => 40;
+  @override
+  String rulesLabel(PracticeGame g) => s.has('double')
+      ? 'Doubles seulement'
+      : s.has('triple')
+          ? 'Triples seulement'
+          : 'De midi à midi';
+  @override
+  String target(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    if (st.done) return 'MIDI !';
+    final n = targetOf(g, p);
+    final pre = s.has('double')
+        ? 'D'
+        : s.has('triple')
+            ? 'T'
+            : '';
+    return st.step == kClockSteps - 1 ? '$pre$n (RETOUR À MIDI)' : '$pre$n';
+  }
+
+  @override
+  List<DartHit> zones(PracticeGame g, int p) {
+    if (g.stateOf(p).done) return const [];
+    final n = targetOf(g, p);
+    if (s.has('double')) return [DartHit(n, 2, Ring.double)];
+    if (s.has('triple')) return [DartHit(n, 3, Ring.triple)];
+    return _numberZones(n);
+  }
+
+  @override
+  void onDart(PracticeGame g, int p, PracticeTurn t, PracticeDart d) {
+    final st = g.stateOf(p);
+    final h = d.hit;
+    if (st.done) return;
+    final n = targetOf(g, p);
+    if (h == null || !_ok(h, n)) {
+      _event(g, 'miss', {'p': p});
+      return;
+    }
+    d.ok = true;
+    d.points = 1;
+    st.step++;
+    st.score = st.step;
+    if (st.step >= kClockSteps) {
+      st.done = true;
+      st.score = 1000 - st.darts;
+      t.note = 'MIDI EN ${st.darts} FLÉCHETTES';
+      _event(g, 'noon', {'p': p, 'step': st.step});
+    } else {
+      _event(g, 'tick', {'p': p, 'step': st.step, 'num': n});
+    }
+  }
+
+  @override
+  String info(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    return st.done
+        ? plural(st.darts, 'fléchette').toUpperCase()
+        : 'CADRAN ${st.step + 1}/$kClockSteps · ${st.darts} FL.';
+  }
+
+  @override
+  String scoreText(PracticeGame g, int p) {
+    final st = g.stateOf(p);
+    return st.done ? '${st.darts} fl.' : '${st.step}/$kClockSteps';
+  }
+}
+
+/// Cadrans passés par [p] (Tour d'horloge), pour l'écran.
+int clockStep(PracticeGame g, int p) => g.stateOf(p).step;
