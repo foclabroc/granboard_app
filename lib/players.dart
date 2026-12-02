@@ -189,6 +189,14 @@ class PlayerStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Jeton d'un compte encore valide (photos et sons des joueurs).
+  String? get anyToken {
+    for (final p in players) {
+      if (!p.expired && p.token.isNotEmpty) return p.token;
+    }
+    return null;
+  }
+
   PlayerProfile? byId(String id) {
     for (final p in players) {
       if (p.key == id) return p;

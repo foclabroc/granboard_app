@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:granboard_proto/media.dart';
 import 'package:granboard_proto/players.dart';
+import 'package:granboard_proto/server.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -114,5 +115,18 @@ void main() {
     server.offline = true;
     await MediaStore.instance.ensure([foc.key]);
     expect(MediaStore.instance.soundOf(foc.key), 'gong');
+  });
+
+  test('gb_media : le jeton donné par mediaAuth est envoyé', () async {
+    final sent = <dynamic>[];
+    GbServer.debugRpc = (fn, b) async {
+      if (fn == 'gb_media') sent.add(b['p_token']);
+      return <String, dynamic>{};
+    };
+    GbServer.mediaAuth = () => 'tv:ABCD:cle';
+    await GbServer.media([1], {});
+    GbServer.mediaAuth = null;
+    await GbServer.media([1], {});
+    expect(sent, ['tv:ABCD:cle', null]);
   });
 }

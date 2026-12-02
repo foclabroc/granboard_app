@@ -19,6 +19,10 @@ class ApiError implements Exception {
     switch (code) {
       case 'taken':
         return 'Ce pseudo est déjà pris';
+      case 'too_many':
+        return 'Trop de comptes créés en ce moment : réessaie dans une heure';
+      case 'tv_busy':
+        return 'Trop d\'essais de code : réessaie dans une minute';
       case 'pseudo':
         return 'Le pseudo doit faire de 2 à 16 caractères';
       case 'pin_format':
@@ -204,9 +208,18 @@ class GbServer {
           .toInt();
 
   /// Médias des joueurs dont la version diffère de `known`.
+  /// Jeton envoyé à `gb_media` (photos, sons) : session d'un compte du
+  /// téléphone, ou « tv:<code>:<clé> » sur un écran. Sans lui, le serveur
+  /// ne renvoie rien.
+  static String? Function()? mediaAuth;
+
   static Future<Map<String, dynamic>> media(
           List<int> ids, Map<String, int> known) async =>
-      _map(await rpc('gb_media', {'p_ids': ids, 'p_known': known}));
+      _map(await rpc('gb_media', {
+        'p_ids': ids,
+        'p_known': known,
+        'p_token': mediaAuth?.call(),
+      }));
 
   static Future<void> setPin(String token, String oldPin, String newPin) =>
       rpc('gb_set_pin', {'p_token': token, 'p_old': oldPin, 'p_new': newPin});
@@ -240,7 +253,8 @@ class GbServer {
   /// [days] : null = depuis toujours.
   static Future<Map<String, dynamic>> myPage(int id,
           {String? kind, int? days}) async =>
-      _map(await rpc('gb_mypage', {'p_id': id, 'p_kind': kind, 'p_days': days}));
+      _map(
+          await rpc('gb_mypage', {'p_id': id, 'p_kind': kind, 'p_days': days}));
 
   /// Détail d'une partie (tous les joueurs, avec leurs fléchettes).
   static Future<Map<String, dynamic>> gameDetail(int gid) async =>

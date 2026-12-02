@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../audio.dart';
 import '../game/darts_game.dart';
 import '../players.dart';
+import '../server.dart';
 import '../ui/cricket_view.dart' show CricketStyle;
 import '../ui/dartboard.dart';
 import '../ui/ring_anim.dart';
@@ -72,6 +73,7 @@ class _TvHomeState extends State<TvHome> {
     AwardPlayer.onError = _onVideoError;
     WakelockPlus.enable().catchError((_) {});
     client.addListener(_onState);
+    GbServer.mediaAuth = () => client.mediaToken;
     _cam.update(client.state?['cam'] as Map?);
     if (widget.client == null) client.start();
     AudioService.instance.startMusic();

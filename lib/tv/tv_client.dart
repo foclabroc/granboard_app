@@ -29,6 +29,10 @@ class TvClient extends ChangeNotifier implements CamPort {
 
   String? code;
   String? _key;
+
+  /// Jeton de l'écran pour `gb_media` (photos et sons des joueurs).
+  String? get mediaToken =>
+      code != null && _key != null ? 'tv:$code:$_key' : null;
   String? _topic;
   int _seq = 0;
   String? error;

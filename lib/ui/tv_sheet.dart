@@ -103,10 +103,12 @@ class _TvSheetState extends State<_TvSheet> {
       setState(() {
         _error = e.code == 'tv_code'
             ? 'Code inconnu : vérifie l\'écran'
-            : e.offline
-                ? 'Pas d\'internet et écran introuvable sur le Wi-Fi : '
-                    'mets le téléphone sur le même Wi-Fi que l\'écran'
-                : e.message;
+            : e.code == 'tv_busy'
+                ? e.message
+                : e.offline
+                    ? 'Pas d\'internet et écran introuvable sur le Wi-Fi : '
+                        'mets le téléphone sur le même Wi-Fi que l\'écran'
+                    : e.message;
         _busy = false;
       });
     }

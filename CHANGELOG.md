@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.6.44
+
+- **Sécurité** (SQL `2026-12-02_securite.sql`) :
+  - relier un écran : au plus 30 codes faux par minute, code de l'écran tiré au hasard sûr ;
+  - au plus 20 nouveaux comptes par heure ;
+  - photos, sons et voix des joueurs envoyés seulement à un compte connecté ou à un écran relié ;
+  - parties regardées en direct : seuls les comptes du téléphone (avec leur jeton) apparaissent « en partie » ;
+  - sessions inutilisées depuis 6 mois supprimées ;
+  - accents corrigés dans les fonctions du serveur (« Écran »).
+
 ## v0.6.43
 
 - README : toutes les captures refaites avec l'habillage actuel (accueil, mosaïques, En ligne, Tournois, cibles, son, fonds des jeux) + une petite capture en partie de chaque jeu (01, Freeze, Medley, 9 Cricket, 18 Entraînement, 36 Party).

@@ -115,6 +115,16 @@ class LiveCast {
             'p_token': host.token,
             'p_state': ended ? null : st,
             'p_players': ended ? null : _players,
+            // les comptes du téléphone dans la partie (le serveur ne croit
+            // que les jetons)
+            'p_tokens': ended
+                ? null
+                : [
+                    for (final id in _players)
+                      if (PlayerStore.instance.byId('$id') case final a?
+                          when !a.expired)
+                        a.token
+                  ],
           });
         } catch (_) {
           // hors ligne : on garde l'état le plus récent pour plus tard

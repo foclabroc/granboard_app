@@ -723,9 +723,11 @@ class FakeServer {
         }
         final seq = ((live[me]?['seq'] as int?) ?? -1) + 1;
         live[me] = {
+          // comme le serveur : seulement les comptes dont le jeton est envoyé
           'players': {
             me,
-            ...[for (final x in (b['p_players'] as List? ?? const [])) x as int]
+            for (final t in (b['p_tokens'] as List? ?? const []))
+              if (sessions[t] != null) sessions[t]!
           }.where(accounts.containsKey).toList(),
           'state': _json(st),
           'seq': seq,

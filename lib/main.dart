@@ -9,6 +9,7 @@ import 'board_service.dart';
 import 'media.dart';
 import 'online/online.dart';
 import 'players.dart';
+import 'server.dart';
 import 'tv/screen_cam.dart';
 import 'tv/tv_home.dart';
 import 'settings_sync.dart';
@@ -79,6 +80,8 @@ Future<void> main() async {
     if (!tv) PlayerStore.instance.load(),
   ]);
   TvLink.enabled = !tv;
+  // Photos et sons des joueurs : demandés avec le jeton d'un compte
+  if (!tv) GbServer.mediaAuth = () => PlayerStore.instance.anyToken;
   if (!tv) await AutoNext.load();
   if (!tv) await TvLink.instance.load();
   if (!tv) await SettingsSync.instance.load();
@@ -150,6 +153,7 @@ class GranBoardAppState extends State<GranBoardApp> {
         TvLink.instance.load(),
       ]);
     }
+    if (!on) GbServer.mediaAuth = () => PlayerStore.instance.anyToken;
     on ? OnlineService.instance.stop() : OnlineService.instance.start();
     setState(() => tv = on);
   }
@@ -189,8 +193,7 @@ class GranBoardAppState extends State<GranBoardApp> {
               ? TvHome(
                   key: const ValueKey('tv'),
                   deviceName: widget.androidTv ? 'TV' : 'Tablette',
-                  onPhoneMode:
-                      widget.androidTv ? null : () => setTvMode(false),
+                  onPhoneMode: widget.androidTv ? null : () => setTvMode(false),
                 )
               : const HomePage(key: ValueKey('phone')),
         ),
