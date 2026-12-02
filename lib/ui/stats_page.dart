@@ -13,6 +13,7 @@ import 'players_page.dart' show PlayerDetailPage, RatingBadge;
 import 'widgets.dart';
 import 'game_detail_page.dart';
 import 'heat_board.dart';
+import 'remote.dart';
 
 part 'my_page_parts.dart';
 
@@ -396,7 +397,7 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
                           (false, '80 %'),
                           (true, '100 %')
                         ])
-                          GestureDetector(
+                          Tappable(
                             onTap: () => setState(() => _all = v),
                             child: Container(
                               padding: const EdgeInsets.symmetric(

@@ -18,6 +18,7 @@ import '../rank.dart';
 import 'stats_page.dart';
 import 'options_page.dart' show showRingAnimSheet;
 import 'ring_anim.dart';
+import 'remote.dart';
 
 /// Joueurs mémorisés sur ce téléphone.
 class PlayersPage extends StatelessWidget {
@@ -310,7 +311,7 @@ class _PlayerDetailPageState extends State<PlayerDetailPage> {
           padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
           child: Column(
             children: [
-              GestureDetector(
+              Tappable(
                 onTap: p.expired ? null : () => showPhotoSheet(context, p),
                 child: Stack(
                   children: [

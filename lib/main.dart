@@ -41,14 +41,15 @@ Future<bool> isAndroidTv() async {
   }
 }
 
-/// Mode écran : Android TV, ou appareil choisi comme écran (tablette…).
+/// Mode écran : appareil choisi comme écran (tablette…), ou Android TV
+/// (box) sauf si on l'utilise seule, sans téléphone (pref `tv_mode` = faux).
 Future<bool> detectTv() async {
-  if (await isAndroidTv()) return true;
+  final androidTv = await isAndroidTv();
   try {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(kPrefTvMode) == true;
+    return prefs.getBool(kPrefTvMode) ?? androidTv;
   } catch (_) {
-    return false;
+    return androidTv;
   }
 }
 
@@ -58,10 +59,12 @@ Future<void> main() async {
       [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   final androidTv = await isAndroidTv();
-  final tv = androidTv || await detectTv();
-  AudioService.instance.tvDevice = tv;
+  final tv = await detectTv();
+  // Box Android TV utilisée seule : mêmes réglages qu'un écran (peu
+  // puissante, lecteurs de sons classiques)
+  AudioService.instance.tvDevice = tv || androidTv;
   // Écran TV (souvent peu puissant) : animations continues coupées
-  Perf.lite = tv;
+  Perf.lite = tv || androidTv;
   // Android TV : moteur de rendu et décodeur vidéo choisis par le téléphone
   TvGfx.enabled = androidTv;
   if (androidTv) await TvGfx.load();
@@ -121,7 +124,7 @@ class GranBoardAppState extends State<GranBoardApp> {
         if (!tv) SettingsSync.instance.save();
         // la TV revient à l'attente tant que l'appli n'est pas rouverte
         if (!tv) TvLink.instance.setPaused(true);
-        if (widget.androidTv) SystemNavigator.pop();
+        if (widget.androidTv && tv) SystemNavigator.pop();
       } else if (state == AppLifecycleState.resumed) {
         AudioService.instance.background = false;
         if (!tv) TvLink.instance.setPaused(false);
@@ -193,7 +196,10 @@ class GranBoardAppState extends State<GranBoardApp> {
               ? TvHome(
                   key: const ValueKey('tv'),
                   deviceName: widget.androidTv ? 'TV' : 'Tablette',
-                  onPhoneMode: widget.androidTv ? null : () => setTvMode(false),
+                  onPhoneMode: () => setTvMode(false),
+                  phoneModeLabel: widget.androidTv
+                      ? 'UTILISER CETTE BOX SANS TÉLÉPHONE'
+                      : 'MODE TÉLÉPHONE',
                 )
               : const HomePage(key: ValueKey('phone')),
         ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'wallpaper.dart';
+import 'remote.dart';
 
 /// Animation du fond d'un thème.
 enum SkinFx {
@@ -329,7 +330,8 @@ class Tv {
       data: mq.copyWith(
           padding: Edge.symmetric(mq.padding),
           viewPadding: Edge.symmetric(mq.viewPadding)),
-      child: SkinBackground(child: child ?? const SizedBox.shrink()),
+      child: FocusRingLayer(
+          child: SkinBackground(child: child ?? const SizedBox.shrink())),
     );
   }
 

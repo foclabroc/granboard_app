@@ -379,6 +379,7 @@ class _OnlinePageState extends State<OnlinePage> {
   @override
   void dispose() {
     online.unwatch();
+    _mainFocus.dispose();
     super.dispose();
   }
 
@@ -422,72 +423,6 @@ class _OnlinePageState extends State<OnlinePage> {
   Widget build(BuildContext context) => GameThemeScope(
       skin: GameSkins.online, child: Builder(builder: _menuBuild));
 
-  Widget _menuBuild(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        left: false,
-        right: false,
-        child: Column(
-          children: [
-            const SetupBand(title: 'En ligne', sub: 'Configuration'),
-            Expanded(
-              child: SidePad(
-                  child: TvBackground(
-                child: ListenableBuilder(
-                  listenable: Listenable.merge([online, PlayerStore.instance]),
-                  builder: (context, _) {
-                    final me = online.me;
-                    if (me == null) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                              PlayerStore.instance.owner == null
-                                  ? 'Crée d\'abord ton profil (Accueil › Joueurs) '
-                                      'pour jouer en ligne.'
-                                  : 'Reconnecte ton profil (Accueil › Joueurs) '
-                                      'pour jouer en ligne.',
-                              textAlign: TextAlign.center,
-                              style: Tv.title(20)),
-                        ),
-                      );
-                    }
-                    final count = online.people.isNotEmpty
-                        ? online.people.length
-                        : online.players.length;
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: TableauPanel(
-                                title: 'Joueurs ($count)', child: _list()),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            flex: 2,
-                            child: TableauPanel(
-                                title: 'Mon espace', child: _side(me)),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              )),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Filtre de la liste : all | friends | online.
-  String _filter = 'all';
-  String _query = '';
-
   Future<void> _friend(Future<void> Function() job) async {
     try {
       await job();
@@ -522,122 +457,6 @@ class _OnlinePageState extends State<OnlinePage> {
       ),
     );
     if (yes == true) await _friend(() => online.removeFriend(p));
-  }
-
-  Widget _list() {
-    // Tous les joueurs du serveur ; avant leur arrivée, ceux en ligne
-    final all = online.people.isNotEmpty ? online.people : online.players;
-    final q = _query.trim().toLowerCase();
-    final ps = [
-      for (final p in all)
-        if ((_filter == 'all' ||
-                (_filter == 'friends' && (p.isFriend || p.friend == 'ask')) ||
-                (_filter == 'online' && !p.offline)) &&
-            (q.isEmpty || p.name.toLowerCase().contains(q)))
-          p
-    ];
-    final here = all.where((p) => !p.offline).length;
-    final friends = all.where((p) => p.isFriend).length;
-    // Filtres en parts égales : ils tiennent tous à côté de la recherche
-    Widget chip(String id, String label) {
-      final on = _filter == id;
-      return Expanded(
-        child: Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: Material(
-            color: on ? Tv.gold : Colors.black.withValues(alpha: 0.35),
-            shape:
-                StadiumBorder(side: BorderSide(color: on ? Tv.gold : Tv.line)),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: ValueKey('people-$id'),
-              onTap: () => setState(() => _filter = id),
-              child: SizedBox(
-                height: 34,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label,
-                          maxLines: 1,
-                          style: Tv.title(15,
-                              color: on ? Colors.black : Colors.white)),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-          child: Row(
-            children: [
-              chip('all', 'TOUS (${all.length})'),
-              chip('online', 'EN LIGNE ($here)'),
-              chip('friends', 'AMIS ($friends)'),
-              SizedBox(
-                width: 120,
-                child: SizedBox(
-                  height: 34,
-                  child: TextField(
-                    key: const ValueKey('people-search'),
-                    onChanged: (v) => setState(() => _query = v),
-                    textInputAction: TextInputAction.search,
-                    style: const TextStyle(fontSize: 14),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: 'Chercher',
-                      prefixIcon: const Icon(Icons.search, size: 18),
-                      prefixIconConstraints:
-                          const BoxConstraints(minWidth: 32, minHeight: 0),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(17)),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ps.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                        !online.connected
-                            ? online.error ?? 'Connexion…'
-                            : q.isNotEmpty
-                                ? 'Aucun joueur trouvé.'
-                                : _filter == 'friends'
-                                    ? 'Pas encore d\'ami.\nTouche + AMI à '
-                                        'côté d\'un joueur pour lui demander.'
-                                    : _filter == 'online'
-                                        ? 'Personne d\'autre en ligne pour '
-                                            'l\'instant.'
-                                        : 'Aucun autre joueur sur le serveur '
-                                            'pour l\'instant.',
-                        textAlign: TextAlign.center,
-                        style: Tv.label(14, color: Tv.text)),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                  itemCount: ps.length,
-                  itemBuilder: (context, i) => _playerRow(ps[i]),
-                ),
-        ),
-      ],
-    );
   }
 
   /// Regarde la partie d'un joueur (en ligne ou à la maison).
@@ -687,253 +506,6 @@ class _OnlinePageState extends State<OnlinePage> {
       ),
     );
     if (yes == true) await _friend(() => online.block(p));
-  }
-
-  /// Menu d'une ligne : tout ce qu'on peut faire avec ce joueur.
-  Widget _menu(OnlinePlayer p) {
-    return PopupMenuButton<String>(
-      key: ValueKey('person-menu-${p.id}'),
-      tooltip: 'Plus',
-      padding: EdgeInsets.zero,
-      icon: Icon(Icons.more_vert, color: Tv.muted),
-      onSelected: (v) {
-        switch (v) {
-          case 'stats':
-            openPlayerStats(context, id: p.key, name: p.name, color: p.color);
-          case 'friend':
-            p.friend == ''
-                ? _friend(() => online.askFriend(p))
-                : _confirmRemove(p);
-          case 'want':
-            _friend(() => online.want(p, !p.wanted));
-          case 'date':
-            _date(p);
-          case 'watch':
-            _watch(p);
-          case 'block':
-            p.blocked
-                ? _friend(() => online.block(p, false))
-                : _confirmBlock(p);
-        }
-      },
-      itemBuilder: (_) => [
-        if (p.title.isNotEmpty || p.motto.isNotEmpty)
-          PopupMenuItem(
-            enabled: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (p.title.isNotEmpty)
-                  Text(p.title.toUpperCase(),
-                      style: Tv.label(13, color: Tv.gold)),
-                if (p.motto.isNotEmpty)
-                  Text('« ${p.motto} »',
-                      style: const TextStyle(
-                          color: Tv.text, fontStyle: FontStyle.italic)),
-              ],
-            ),
-          ),
-        const PopupMenuItem(value: 'stats', child: Text('Stats et rang')),
-        if (!p.blocked) ...[
-          if (p.friend == '')
-            const PopupMenuItem(
-                value: 'friend', child: Text('Demander en ami')),
-          if (p.friend == 'sent')
-            const PopupMenuItem(
-                value: 'friend', child: Text('Annuler ma demande d\'ami')),
-          if (p.isFriend)
-            const PopupMenuItem(
-                value: 'friend', child: Text('Retirer cet ami')),
-          PopupMenuItem(
-              value: 'want',
-              child: Text(p.wanted
-                  ? 'Retirer « je veux jouer »'
-                  : 'Lui dire que je veux jouer')),
-          const PopupMenuItem(
-              value: 'date', child: Text('Proposer un rendez-vous')),
-          if (p.watchable)
-            const PopupMenuItem(
-                value: 'watch', child: Text('Regarder sa partie')),
-        ],
-        PopupMenuItem(
-            value: 'block', child: Text(p.blocked ? 'Débloquer' : 'Bloquer')),
-      ],
-    );
-  }
-
-  /// Bouton d'amitié d'une ligne, selon le lien.
-  Widget _friendButton(OnlinePlayer p) {
-    switch (p.friend) {
-      case 'blocked':
-        return const SizedBox.shrink();
-      case 'ok':
-        return IconButton(
-          key: ValueKey('friend-ok-${p.id}'),
-          tooltip: 'Ami (toucher pour retirer)',
-          visualDensity: VisualDensity.compact,
-          icon: Icon(Icons.star, color: Tv.gold),
-          onPressed: () => _confirmRemove(p),
-        );
-      case 'sent':
-        return TextButton(
-          key: ValueKey('friend-sent-${p.id}'),
-          style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8)),
-          onPressed: () => _confirmRemove(p),
-          child: Text('DEMANDÉ', style: Tv.label(12)),
-        );
-      case 'ask':
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              key: ValueKey('friend-no-${p.id}'),
-              tooltip: 'Refuser',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close, color: Tv.red),
-              onPressed: () => _friend(() => online.answerFriend(p, false)),
-            ),
-            OutlinedButton(
-              key: ValueKey('friend-yes-${p.id}'),
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 10)),
-              onPressed: () => _friend(() => online.answerFriend(p, true)),
-              child: Text('ACCEPTER', style: Tv.title(15, color: Tv.green)),
-            ),
-          ],
-        );
-      default:
-        return TextButton.icon(
-          key: ValueKey('friend-add-${p.id}'),
-          style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8)),
-          onPressed: () => _friend(() => online.askFriend(p)),
-          icon: const Icon(Icons.person_add_alt_1, size: 16),
-          label: Text('AMI', style: Tv.label(12, color: Tv.text)),
-        );
-    }
-  }
-
-  /// Bouton principal d'une ligne : défier, regarder, prévenir, débloquer.
-  Widget _mainButton(OnlinePlayer p) {
-    final style = FilledButton.styleFrom(
-        minimumSize: const Size(92, 40),
-        padding: const EdgeInsets.symmetric(horizontal: 8));
-    if (p.blocked) {
-      return OutlinedButton(
-        key: ValueKey('unblock-${p.id}'),
-        style: OutlinedButton.styleFrom(
-            minimumSize: const Size(92, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 8)),
-        onPressed: () => _friend(() => online.block(p, false)),
-        child: Text('DÉBLOQUER', style: Tv.title(15)),
-      );
-    }
-    if (p.free) {
-      return FilledButton(
-        style: style,
-        onPressed: () => _challenge(p),
-        child: Text('DÉFIER', style: Tv.title(18, color: Colors.black)),
-      );
-    }
-    if (p.watchable) {
-      return FilledButton.tonal(
-        key: ValueKey('watch-${p.id}'),
-        style: style,
-        onPressed: () => _watch(p),
-        child: Text('REGARDER', style: Tv.title(16)),
-      );
-    }
-    // Absent, en partie ou « ne pas déranger » : lui laisser un mot
-    return OutlinedButton(
-      key: ValueKey('want-${p.id}'),
-      style: OutlinedButton.styleFrom(
-          minimumSize: const Size(92, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 8)),
-      onPressed: () => _friend(() => online.want(p, !p.wanted)),
-      child: Text(p.wanted ? 'PRÉVENU ✓' : 'PRÉVENIR',
-          style: Tv.title(15, color: p.wanted ? Tv.green : Tv.text)),
-    );
-  }
-
-  Widget _playerRow(OnlinePlayer p) {
-    final ask = p.friend == 'ask';
-    final (dot, base) = p.blocked
-        ? (Tv.red, 'BLOQUÉ')
-        : p.offline
-            ? (
-                Tv.muted,
-                p.seen == null
-                    ? 'HORS LIGNE'
-                    : 'VU ${agoText(p.seen!).toUpperCase()}'
-              )
-            : p.busy
-                ? (Tv.gold, 'EN PARTIE')
-                : p.dnd
-                    ? (Tv.red, 'NE PAS DÉRANGER')
-                    : (Tv.green, 'LIBRE');
-    final note = ask
-        ? 'TE DEMANDE EN AMI'
-        : p.want
-            ? 'VEUT JOUER AVEC TOI'
-            : p.isFriend && p.wins + p.losses > 0
-                ? '${p.wins} V · ${p.losses} D'
-                : null;
-    final hot = ask || p.want;
-    return Container(
-      key: ValueKey('person-${p.id}'),
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(8, 6, 0, 6),
-      decoration: Glass.deco(r: 12, shadow: false)
-          .copyWith(border: Border.all(color: hot ? Tv.green : Tv.line)),
-      foregroundDecoration: Glass.sheen(12),
-      child: Row(
-        children: [
-          Opacity(
-            opacity: p.offline || p.blocked ? 0.55 : 1,
-            child:
-                PlayerAvatar(name: p.name, color: p.color, size: 40, id: p.key),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: InkWell(
-              onTap: () => openPlayerStats(context,
-                  id: p.key, name: p.name, color: p.color),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(p.name.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Tv.title(20)),
-                  Row(
-                    children: [
-                      Icon(Icons.circle, size: 9, color: dot),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(note == null ? base : '$base · $note',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Tv.label(11, color: hot ? Tv.green : null)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (p.rating != null) ...[
-            RatingBadge(rating: p.rating!),
-            const SizedBox(width: 4),
-          ],
-          _friendButton(p),
-          const SizedBox(width: 4),
-          _mainButton(p),
-          _menu(p),
-        ],
-      ),
-    );
   }
 
   /// Phrase de mon profil : la changer.
@@ -1022,16 +594,715 @@ class _OnlinePageState extends State<OnlinePage> {
     );
   }
 
-  Widget _side(PlayerProfile me) {
+  // ───────────── Liste + fiche (menu à gauche, liste, fiche à droite) ─────
+
+  /// Rubrique choisie : todo | online | friends | all | salons | dates | me
+  /// (null = choisie d'office : à traiter s'il y a quelque chose, sinon en
+  /// ligne s'il y a quelqu'un, sinon tous).
+  String? _section;
+  String _query = '';
+
+  /// Joueur dont la fiche est montrée.
+  int? _sel;
+  final _mainFocus = FocusNode(debugLabel: 'fiche-main');
+
+  List<OnlinePlayer> get _all =>
+      online.people.isNotEmpty ? online.people : online.players;
+
+  bool _todo(OnlinePlayer p) => p.friend == 'ask' || p.want;
+
+  List<OnlineDate> get _waitingDates => [
+        for (final d in online.dates)
+          if (!d.ok && !d.mine) d
+      ];
+
+  String _sectionOf(List<OnlinePlayer> all) {
+    final s = _section;
+    if (s != null) return s;
+    if (all.any(_todo) || _waitingDates.isNotEmpty) return 'todo';
+    if (all.any((p) => !p.offline)) return 'online';
+    return 'all';
+  }
+
+  List<OnlinePlayer> _people(String section, List<OnlinePlayer> all) {
+    final q = _query.trim().toLowerCase();
+    final ps = [
+      for (final p in all)
+        if ((section == 'all' ||
+                (section == 'todo' && _todo(p)) ||
+                (section == 'friends' && (p.isFriend || p.friend == 'ask')) ||
+                (section == 'online' && !p.offline)) &&
+            (q.isEmpty || p.name.toLowerCase().contains(q)))
+          p
+    ];
+    return ps;
+  }
+
+  (Color, String) _state(OnlinePlayer p) => p.blocked
+      ? (Tv.red, 'BLOQUÉ')
+      : p.offline
+          ? (
+              Tv.muted,
+              p.seen == null
+                  ? 'HORS LIGNE'
+                  : 'VU ${agoText(p.seen!).toUpperCase()}'
+            )
+          : p.busy
+              ? (Tv.gold, 'EN PARTIE')
+              : p.dnd
+                  ? (Tv.red, 'NE PAS DÉRANGER')
+                  : (Tv.green, 'LIBRE');
+
+  String? _noteOf(OnlinePlayer p) => p.friend == 'ask'
+      ? 'TE DEMANDE EN AMI'
+      : p.want
+          ? 'VEUT JOUER AVEC TOI'
+          : null;
+
+  Widget _menuBuild(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        left: false,
+        right: false,
+        child: Column(
+          children: [
+            const SetupBand(title: 'En ligne', sub: 'Joueurs et défis'),
+            Expanded(
+              child: SidePad(
+                  child: TvBackground(
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([online, PlayerStore.instance]),
+                  builder: (context, _) {
+                    final me = online.me;
+                    if (me == null) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                              PlayerStore.instance.owner == null
+                                  ? 'Crée d\'abord ton profil (Accueil › Joueurs) '
+                                      'pour jouer en ligne.'
+                                  : 'Reconnecte ton profil (Accueil › Joueurs) '
+                                      'pour jouer en ligne.',
+                              textAlign: TextAlign.center,
+                              style: Tv.title(20)),
+                        ),
+                      );
+                    }
+                    final all = _all;
+                    final section = _sectionOf(all);
+                    final people = section == 'salons' ||
+                            section == 'dates' ||
+                            section == 'me'
+                        ? null
+                        : _people(section, all);
+                    OnlinePlayer? sel;
+                    if (people != null && people.isNotEmpty) {
+                      sel = people.firstWhere((p) => p.id == _sel,
+                          orElse: () => people.first);
+                    }
+                    return LayoutBuilder(builder: (context, box) {
+                      final narrow = box.maxWidth < 860;
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                                width: narrow ? 148 : 172,
+                                child: _sections(section, all)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: GlassBox(
+                                radius: 14,
+                                child: people == null
+                                    ? _other(section, me)
+                                    : _listPane(section, people, sel),
+                              ),
+                            ),
+                            if (people != null) ...[
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: narrow ? 250 : 300,
+                                child: GlassBox(
+                                  radius: 14,
+                                  child: sel == null
+                                      ? _emptyFiche(section)
+                                      : _fiche(sel),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    });
+                  },
+                ),
+              )),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Menu de gauche : rubriques + reprendre la partie.
+  Widget _sections(String section, List<OnlinePlayer> all) {
     final room = online.resumeRoom;
-    final board = BoardService.instance;
+    final todo = all.where(_todo).length + _waitingDates.length;
+    final lobbies = online.lobbyInvites.length +
+        online.lobbies
+            .where((l) => !online.lobbyInvites.any((i) => i.id == l.id))
+            .length;
+    Widget item(String id, IconData icon, String label, String count,
+        {bool hot = false, Color? iconColor}) {
+      final on = section == id;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 5),
+        child: Container(
+          decoration: Glass.deco(
+                  r: 11, shadow: false, tint: on ? Tv.gold : null, selected: on)
+              .copyWith(border: Border.all(color: on ? Tv.gold : Tv.line)),
+          foregroundDecoration: Glass.sheen(11),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              key: ValueKey('people-$id'),
+              borderRadius: BorderRadius.circular(11),
+              onTap: () => setState(() {
+                _section = id;
+                _sel = null;
+              }),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                child: Row(
+                  children: [
+                    Icon(icon,
+                        size: 17,
+                        color: iconColor ?? (on ? Tv.goldLight : Tv.muted)),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(label, maxLines: 1, style: Tv.title(16)),
+                      ),
+                    ),
+                    if (count.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        decoration: hot
+                            ? BoxDecoration(
+                                color: Tv.green,
+                                borderRadius: BorderRadius.circular(9))
+                            : null,
+                        child: Text(count,
+                            style: Tv.title(15,
+                                color: hot ? Colors.black : Tv.goldLight)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+      padding: EdgeInsets.zero,
+      children: [
+        if (room != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: FilledButton.icon(
+              key: const ValueKey('resume-room'),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(40),
+                  padding: const EdgeInsets.symmetric(horizontal: 8)),
+              onPressed: () => openOnlineGame(context, room),
+              icon: const Icon(Icons.replay, size: 18),
+              label: FittedBox(
+                  child: Text('REPRENDRE',
+                      style: Tv.title(17, color: Colors.black))),
+            ),
+          ),
+        if (todo > 0)
+          item('todo', Icons.notifications_active, 'À TRAITER', '$todo',
+              hot: true),
+        item('online', Icons.circle, 'EN LIGNE',
+            '${all.where((p) => !p.offline).length}',
+            iconColor: Tv.green),
+        item('friends', Icons.star, 'AMIS',
+            '${all.where((p) => p.isFriend).length}'),
+        item('all', Icons.groups, 'TOUS', '${all.length}'),
+        item('salons', Icons.meeting_room, 'SALONS', '$lobbies',
+            hot: online.lobbyInvites.isNotEmpty),
+        item('dates', Icons.event, 'RENDEZ-VOUS', '${online.dates.length}',
+            hot: _waitingDates.isNotEmpty),
+        item('me', Icons.person, 'MON PROFIL', ''),
+      ],
+    );
+  }
+
+  /// Liste du milieu : recherche + joueurs (sans boutons).
+  Widget _listPane(
+      String section, List<OnlinePlayer> people, OnlinePlayer? sel) {
+    final dates = section == 'todo' ? _waitingDates : const <OnlineDate>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+          child: SizedBox(
+            height: 36,
+            child: TextField(
+              key: const ValueKey('people-search'),
+              onChanged: (v) => setState(() => _query = v),
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(fontSize: 14),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Rechercher un joueur',
+                prefixIcon: const Icon(Icons.search, size: 18),
+                prefixIconConstraints:
+                    const BoxConstraints(minWidth: 34, minHeight: 0),
+                contentPadding: const EdgeInsets.symmetric(vertical: 7),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: people.isEmpty && dates.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(_emptyText(section),
+                        textAlign: TextAlign.center,
+                        style: Tv.label(14, color: Tv.text)),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+                  children: [
+                    for (final p in people) _row(p, p.id == sel?.id),
+                    if (dates.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                        child: Text('RENDEZ-VOUS',
+                            style: Tv.label(12, color: Tv.gold)),
+                      ),
+                      for (final d in dates) _dateRow(d),
+                    ],
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  String _emptyText(String section) {
+    if (!online.connected) return online.error ?? 'Connexion…';
+    if (_query.trim().isNotEmpty) return 'Aucun joueur trouvé.';
+    return switch (section) {
+      'todo' => 'Rien à traiter.',
+      'friends' => 'Pas encore d\'ami.\nChoisis un joueur dans TOUS, puis '
+          'AJOUTER EN AMI.',
+      'online' => 'Personne d\'autre en ligne pour l\'instant.',
+      _ => 'Aucun autre joueur sur le serveur pour l\'instant.',
+    };
+  }
+
+  /// Ligne d'un joueur : la toucher (ou y passer à la télécommande) montre
+  /// sa fiche ; OK passe au bouton principal de la fiche.
+  Widget _row(OnlinePlayer p, bool on) {
+    final (dot, base) = _state(p);
+    final note = _noteOf(p);
+    final hot = note != null;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (f) {
+        if (f && _sel != p.id) setState(() => _sel = p.id);
+      },
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 3),
+        child: Material(
+          color: on ? Tv.gold.withValues(alpha: 0.16) : Colors.transparent,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                  color: on
+                      ? Tv.gold
+                      : hot
+                          ? Tv.green.withValues(alpha: 0.7)
+                          : Colors.transparent)),
+          child: InkWell(
+            key: ValueKey('person-${p.id}'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              final again = _sel == p.id;
+              setState(() => _sel = p.id);
+              // OK à la télécommande (ou 2e toucher) : vers la fiche
+              if (again ||
+                  FocusManager.instance.highlightMode ==
+                      FocusHighlightMode.traditional) {
+                WidgetsBinding.instance
+                    .addPostFrameCallback((_) => _mainFocus.requestFocus());
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              child: Row(
+                children: [
+                  Opacity(
+                    opacity: p.offline || p.blocked ? 0.55 : 1,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        PlayerAvatar(
+                            name: p.name, color: p.color, size: 34, id: p.key),
+                        Positioned(
+                          right: -1,
+                          bottom: -1,
+                          child: Container(
+                            width: 11,
+                            height: 11,
+                            decoration: BoxDecoration(
+                                color: dot,
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: Colors.black, width: 2)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(p.name.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Tv.title(18)),
+                        Text(note == null ? base : '$base · $note',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Tv.label(11, color: hot ? Tv.green : null)),
+                      ],
+                    ),
+                  ),
+                  if (p.isFriend)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Icon(Icons.star, size: 15, color: Tv.gold),
+                    ),
+                  if (p.rating != null) RatingBadge(rating: p.rating!),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyFiche(String section) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: Text(
+              'Choisis un joueur pour voir sa fiche : le défier, '
+              'l\'ajouter en ami, lui proposer un rendez-vous…\n\n'
+              '1 contre 1 ou 2 contre 2, chacun chez soi sur sa cible, '
+              'en vidéo.',
+              textAlign: TextAlign.center,
+              style: Tv.label(13, color: Tv.text)),
+        ),
+      );
+
+  /// Fiche du joueur choisi : qui il est + toutes les actions.
+  Widget _fiche(OnlinePlayer p) {
+    final (dot, base) = _state(p);
+    final note = _noteOf(p);
+    final board = BoardService.instance;
+    final played = p.wins + p.losses > 0;
+    Widget tile(Widget top, String label) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            decoration: Glass.deco(r: 10, shadow: false),
+            child: Column(
+              children: [
+                SizedBox(height: 24, child: FittedBox(child: top)),
+                const SizedBox(height: 2),
+                Text(label, style: Tv.label(10)),
+              ],
+            ),
+          ),
+        );
+    return ListView(
+      key: ValueKey('fiche-${p.id}'),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       children: [
         Row(
           children: [
-            PlayerAvatar.of(me, size: 40),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: dot, width: 3)),
+              child: Opacity(
+                opacity: p.offline || p.blocked ? 0.6 : 1,
+                child: PlayerAvatar(
+                    name: p.name, color: p.color, size: 52, id: p.key),
+              ),
+            ),
             const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(p.name.toUpperCase(), style: Tv.title(26)),
+                  ),
+                  Text(note == null ? base : '$base · $note',
+                      maxLines: 2,
+                      style:
+                          Tv.label(11, color: note != null ? Tv.green : dot)),
+                  if (p.title.isNotEmpty)
+                    Text(p.title.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Tv.label(11, color: Tv.goldLight)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (p.motto.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('« ${p.motto} »',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: Tv.text, fontStyle: FontStyle.italic, fontSize: 13)),
+          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            tile(
+                p.rating == null
+                    ? Text('—', style: Tv.title(18))
+                    : RatingBadge(rating: p.rating!),
+                'RANG'),
+            const SizedBox(width: 6),
+            tile(
+                !played
+                    ? Text('—', style: Tv.title(18))
+                    : Text.rich(TextSpan(children: [
+                        TextSpan(
+                            text: '${p.wins} V',
+                            style: Tv.title(18, color: Tv.green)),
+                        TextSpan(text: ' – ', style: Tv.title(18)),
+                        TextSpan(
+                            text: '${p.losses} D',
+                            style: Tv.title(18, color: Tv.red)),
+                      ])),
+                'FACE À FACE'),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (p.free && !board.isConnected)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text('Cible non connectée : connecte-la avant de jouer.',
+                style: Tv.label(11, color: Tv.red)),
+          ),
+        _mainButton(p),
+        const SizedBox(height: 8),
+        _actions(p),
+      ],
+    );
+  }
+
+  /// Bouton principal : défier, regarder, prévenir, débloquer.
+  Widget _mainButton(OnlinePlayer p) {
+    const size = Size.fromHeight(46);
+    if (p.blocked) {
+      return OutlinedButton(
+        key: ValueKey('unblock-${p.id}'),
+        focusNode: _mainFocus,
+        style: OutlinedButton.styleFrom(minimumSize: size),
+        onPressed: () => _friend(() => online.block(p, false)),
+        child: Text('DÉBLOQUER', style: Tv.title(19)),
+      );
+    }
+    if (p.free) {
+      return FilledButton.icon(
+        key: ValueKey('challenge-${p.id}'),
+        focusNode: _mainFocus,
+        style: FilledButton.styleFrom(minimumSize: size),
+        onPressed: () => _challenge(p),
+        icon: const Icon(Icons.sports_esports),
+        label: Text('DÉFIER', style: Tv.title(21, color: Colors.black)),
+      );
+    }
+    if (p.watchable) {
+      return FilledButton.tonalIcon(
+        key: ValueKey('watch-${p.id}'),
+        focusNode: _mainFocus,
+        style: FilledButton.styleFrom(minimumSize: size),
+        onPressed: () => _watch(p),
+        icon: const Icon(Icons.live_tv),
+        label: Text('REGARDER', style: Tv.title(19)),
+      );
+    }
+    // Absent, en partie ou « ne pas déranger » : lui laisser un mot
+    return OutlinedButton.icon(
+      key: ValueKey('want-${p.id}'),
+      focusNode: _mainFocus,
+      style: OutlinedButton.styleFrom(minimumSize: size),
+      onPressed: () => _friend(() => online.want(p, !p.wanted)),
+      icon: Icon(p.wanted ? Icons.check : Icons.notifications_none,
+          color: p.wanted ? Tv.green : null),
+      label: Text(p.wanted ? 'PRÉVENU ✓' : 'PRÉVENIR',
+          style: Tv.title(18, color: p.wanted ? Tv.green : Tv.text)),
+    );
+  }
+
+  /// Autres actions de la fiche, 2 par ligne.
+  Widget _actions(OnlinePlayer p) {
+    Widget b(String key, IconData icon, String label, VoidCallback onTap,
+            {Color? color}) =>
+        OutlinedButton.icon(
+          key: ValueKey(key),
+          style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(38),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              side: BorderSide(color: color ?? Tv.line)),
+          onPressed: onTap,
+          icon: Icon(icon, size: 16, color: color),
+          label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  maxLines: 1, style: Tv.title(15, color: color ?? Tv.text))),
+        );
+    final items = <Widget>[
+      if (!p.blocked)
+        ...switch (p.friend) {
+          'ok' => [
+              b('friend-ok-${p.id}', Icons.star, 'AMI',
+                  () => _confirmRemove(p),
+                  color: Tv.gold)
+            ],
+          'sent' => [
+              b('friend-sent-${p.id}', Icons.hourglass_top, 'DEMANDÉ',
+                  () => _confirmRemove(p))
+            ],
+          'ask' => [
+              b('friend-yes-${p.id}', Icons.check, 'ACCEPTER',
+                  () => _friend(() => online.answerFriend(p, true)),
+                  color: Tv.green),
+              b('friend-no-${p.id}', Icons.close, 'REFUSER',
+                  () => _friend(() => online.answerFriend(p, false)),
+                  color: Tv.red),
+            ],
+          _ => [
+              b('friend-add-${p.id}', Icons.person_add_alt_1, 'AJOUTER EN AMI',
+                  () => _friend(() => online.askFriend(p)))
+            ],
+        },
+      if (!p.blocked && p.free)
+        b(
+            'want-${p.id}',
+            p.wanted ? Icons.check : Icons.notifications_none,
+            p.wanted ? 'PRÉVENU ✓' : 'JE VEUX JOUER',
+            () => _friend(() => online.want(p, !p.wanted)),
+            color: p.wanted ? Tv.green : null),
+      if (!p.blocked)
+        b('date-ask-${p.id}', Icons.event, 'RENDEZ-VOUS', () => _date(p)),
+      b(
+          'stats-${p.id}',
+          Icons.bar_chart,
+          'STATS',
+          () => openPlayerStats(context,
+              id: p.key, name: p.name, color: p.color)),
+      if (!p.blocked)
+        b('block-${p.id}', Icons.block, 'BLOQUER', () => _confirmBlock(p),
+            color: Tv.red),
+    ];
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Expanded(child: items[i]),
+                const SizedBox(width: 6),
+                Expanded(
+                    child: i + 1 < items.length
+                        ? items[i + 1]
+                        : const SizedBox.shrink()),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Rubriques sans fiche : salons, rendez-vous, mon profil.
+  Widget _other(String section, PlayerProfile me) {
+    switch (section) {
+      case 'salons':
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+          children: [
+            const LobbiesBox(),
+            const SizedBox(height: 10),
+            Text(
+                'Salon : jusqu\'à $kLobbyHomes maisons, chacune avec ses '
+                'joueurs sur sa cible ; l\'hôte choisit le jeu et lance.',
+                style: Tv.label(13, color: Tv.text)),
+          ],
+        );
+      case 'dates':
+        return online.dates.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                      'Aucun rendez-vous.\nChoisis un joueur puis '
+                      'RENDEZ-VOUS pour lui en proposer un.',
+                      textAlign: TextAlign.center,
+                      style: Tv.label(14, color: Tv.text)),
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                children: [for (final d in online.dates) _dateRow(d)],
+              );
+      default:
+        return _mePane(me);
+    }
+  }
+
+  /// Mon profil : phrase, ne pas déranger, cible.
+  Widget _mePane(PlayerProfile me) {
+    final board = BoardService.instance;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      children: [
+        Row(
+          children: [
+            PlayerAvatar.of(me, size: 52),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1039,7 +1310,7 @@ class _OnlinePageState extends State<OnlinePage> {
                   Text(me.name.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Tv.title(20)),
+                      style: Tv.title(24)),
                   Row(
                     children: [
                       Icon(Icons.circle,
@@ -1068,11 +1339,13 @@ class _OnlinePageState extends State<OnlinePage> {
             ),
           ],
         ),
+        const SizedBox(height: 6),
         InkWell(
           key: const ValueKey('motto-edit'),
           onTap: _editMotto,
+          borderRadius: BorderRadius.circular(8),
           child: Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
               children: [
                 Expanded(
@@ -1085,9 +1358,9 @@ class _OnlinePageState extends State<OnlinePage> {
                       style: TextStyle(
                           color: online.motto.isEmpty ? Tv.muted : Tv.text,
                           fontStyle: FontStyle.italic,
-                          fontSize: 13)),
+                          fontSize: 14)),
                 ),
-                Icon(Icons.edit, size: 14, color: Tv.muted),
+                Icon(Icons.edit, size: 15, color: Tv.muted),
               ],
             ),
           ),
@@ -1103,53 +1376,25 @@ class _OnlinePageState extends State<OnlinePage> {
           value: online.dnd,
           onChanged: (v) => _friend(() => online.setDnd(v)),
         ),
-        if (online.dates.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 4),
-            child: Text('RENDEZ-VOUS', style: Tv.label(12, color: Tv.gold)),
-          ),
-          for (final d in online.dates) _dateRow(d),
-        ],
-        const LobbiesBox(),
-        if (room != null) ...[
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            style:
-                FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-            onPressed: () => openOnlineGame(context, room),
-            icon: const Icon(Icons.replay),
-            label: Text('REPRENDRE LA PARTIE',
-                style: Tv.title(18, color: Colors.black)),
-          ),
-        ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         ListenableBuilder(
           listenable: board,
-          builder: (context, _) => board.isConnected
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(
-                      'Cible non connectée : connecte-la avant de '
-                      'jouer.',
-                      style: Tv.title(14, color: Tv.red)),
-                ),
+          builder: (context, _) => Text(
+              board.isConnected
+                  ? 'Cible connectée.'
+                  : 'Cible non connectée : connecte-la avant de jouer.',
+              style:
+                  Tv.title(14, color: board.isConnected ? Tv.green : Tv.red)),
         ),
+        const SizedBox(height: 10),
         Text(
-            'Tous les joueurs du serveur sont listés : + AMI pour demander '
-            'quelqu\'un en ami, l\'étoile pour le retirer, PRÉVENIR pour '
-            'dire à un absent que tu veux jouer, les 3 points pour le reste '
-            '(rendez-vous, regarder la partie d\'un ami, bloquer).\n'
-            '1 contre 1 ou 2 contre 2, chacun chez soi sur sa cible.\n'
-            'Salon : jusqu\'à 4 maisons, chacune avec ses joueurs ; '
-            'l\'hôte choisit le jeu et lance.\n'
-            'Salon : jusqu\'à 4 maisons (chacune avec ses joueurs) ; '
-            'l\'hôte choisit le jeu et lance.\n'
-            'Touche DÉFIER, choisis le jeu : ton adversaire a 45 s pour '
-            'accepter.\n'
-            'Pendant la partie, vous vous voyez en vidéo : touche l\'image '
-            'pour couper la caméra ou le micro, ou passer à la caméra '
-            'arrière.',
+            'Choisis un joueur dans la liste : sa fiche à droite permet de le '
+            'défier (1 contre 1 ou 2 contre 2, chacun chez soi sur sa cible), '
+            'de regarder sa partie, de l\'ajouter en ami, de le prévenir que '
+            'tu veux jouer, de lui proposer un rendez-vous ou de le bloquer.\n'
+            'Ton adversaire a 45 s pour accepter un défi. Pendant la partie, '
+            'vous vous voyez en vidéo : touche l\'image pour couper la caméra '
+            'ou le micro, ou passer à la caméra arrière.',
             style: Tv.label(13, color: Tv.text)),
       ],
     );

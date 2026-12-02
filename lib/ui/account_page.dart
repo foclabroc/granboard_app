@@ -30,15 +30,85 @@ class _AccountPageState extends State<AccountPage> {
   late final _pseudo = TextEditingController(text: widget.initialPseudo ?? '');
   late bool _create = widget.create;
   String _pin = '';
+
+  /// Chiffres déjà tapés (tests).
+  int get pinLength => _pin.length;
   String? _pin1; // création : premier code tapé, à confirmer
   String? _error;
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onHw);
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onHw);
     _pseudo.dispose();
     super.dispose();
   }
+
+  /// Télécommande / clavier : chiffres et effacement tapent le code
+  /// (sauf pendant la saisie du pseudo).
+  /// (écouté partout : même sans élément choisi à l'écran)
+  bool _onHw(KeyEvent e) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return false;
+    return _onKey(e) == KeyEventResult.handled;
+  }
+
+  KeyEventResult _onKey(KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx != null &&
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return KeyEventResult.ignored;
+    }
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.backspace || k == LogicalKeyboardKey.delete) {
+      _key('⌫');
+      return KeyEventResult.handled;
+    }
+    final c = e.character;
+    if (c != null && RegExp(r'^[0-9]$').hasMatch(c)) {
+      _key(c);
+      return KeyEventResult.handled;
+    }
+    for (var d = 0; d <= 9; d++) {
+      if (k == _numpad[d] || k == _digits[d]) {
+        _key('$d');
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
+  }
+
+  static final _digits = [
+    LogicalKeyboardKey.digit0,
+    LogicalKeyboardKey.digit1,
+    LogicalKeyboardKey.digit2,
+    LogicalKeyboardKey.digit3,
+    LogicalKeyboardKey.digit4,
+    LogicalKeyboardKey.digit5,
+    LogicalKeyboardKey.digit6,
+    LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
+    LogicalKeyboardKey.digit9,
+  ];
+
+  static final _numpad = [
+    LogicalKeyboardKey.numpad0,
+    LogicalKeyboardKey.numpad1,
+    LogicalKeyboardKey.numpad2,
+    LogicalKeyboardKey.numpad3,
+    LogicalKeyboardKey.numpad4,
+    LogicalKeyboardKey.numpad5,
+    LogicalKeyboardKey.numpad6,
+    LogicalKeyboardKey.numpad7,
+    LogicalKeyboardKey.numpad8,
+    LogicalKeyboardKey.numpad9,
+  ];
 
   void _key(String k) {
     if (_busy) return;
@@ -111,98 +181,102 @@ class _AccountPageState extends State<AccountPage> {
             ? 'CHOISIS UN CODE'
             : 'CONFIRME LE CODE';
 
-    return Scaffold(
-      appBar: AppBar(
-          title: Text(_create ? 'NOUVEAU JOUEUR' : 'CONNEXION D\'UN JOUEUR'),
-          actions: const [HomeButton()]),
-      body: SafeArea(
-        child: Row(
-          children: [
-            // Pseudo et choix du mode
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 12, 16),
-                children: [
-                  SegmentedButton<bool>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                          value: false, label: Text('J\'AI UN COMPTE')),
-                      ButtonSegment(
-                          value: true, label: Text('CRÉER UN COMPTE')),
-                    ],
-                    selected: {_create},
-                    onSelectionChanged: (s) => _switch(s.first),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _pseudo,
-                    enabled: !_busy,
-                    maxLength: 16,
-                    textCapitalization: TextCapitalization.words,
-                    style: Tv.title(24),
-                    decoration: const InputDecoration(
-                      labelText: 'Pseudo',
-                      prefixIcon: Icon(Icons.person),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  Text(
-                    _create
-                        ? 'Ton compte est enregistré sur le serveur : tu '
-                            'retrouves tes stats sur n\'importe quel téléphone '
-                            'avec ton pseudo et ton code.'
-                        : 'Une fois connecté, le joueur reste mémorisé sur '
-                            'ce téléphone.',
-                    style: Tv.label(13, color: Tv.muted),
-                  ),
-                ],
-              ),
-            ),
-            // Code PIN
-            SizedBox(
-              width: 300,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 20, 8),
-                child: Column(
+    return Focus(
+      autofocus: true,
+      skipTraversal: true,
+      child: Scaffold(
+        appBar: AppBar(
+            title: Text(_create ? 'NOUVEAU JOUEUR' : 'CONNEXION D\'UN JOUEUR'),
+            actions: const [HomeButton()]),
+        body: SafeArea(
+          child: Row(
+            children: [
+              // Pseudo et choix du mode
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 12, 16),
                   children: [
-                    Text(step, style: Tv.label(14, color: Tv.gold)),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < 4; i++)
-                          Container(
-                            width: 18,
-                            height: 18,
-                            margin: const EdgeInsets.symmetric(horizontal: 8),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: i < _pin.length
-                                  ? Tv.gold
-                                  : Colors.transparent,
-                              border: Border.all(color: Tv.gold, width: 2),
-                            ),
-                          ),
+                    SegmentedButton<bool>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                            value: false, label: Text('J\'AI UN COMPTE')),
+                        ButtonSegment(
+                            value: true, label: Text('CRÉER UN COMPTE')),
                       ],
+                      selected: {_create},
+                      onSelectionChanged: (s) => _switch(s.first),
                     ),
-                    SizedBox(
-                      height: 22,
-                      child: _busy
-                          ? const Padding(
-                              padding: EdgeInsets.only(top: 6),
-                              child: LinearProgressIndicator())
-                          : Text(_error ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Tv.title(14, color: Tv.red)),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _pseudo,
+                      enabled: !_busy,
+                      maxLength: 16,
+                      textCapitalization: TextCapitalization.words,
+                      style: Tv.title(24),
+                      decoration: const InputDecoration(
+                        labelText: 'Pseudo',
+                        prefixIcon: Icon(Icons.person),
+                        border: OutlineInputBorder(),
+                      ),
                     ),
-                    Expanded(child: _Keypad(onKey: _key)),
+                    Text(
+                      _create
+                          ? 'Ton compte est enregistré sur le serveur : tu '
+                              'retrouves tes stats sur n\'importe quel téléphone '
+                              'avec ton pseudo et ton code.'
+                          : 'Une fois connecté, le joueur reste mémorisé sur '
+                              'ce téléphone.',
+                      style: Tv.label(13, color: Tv.muted),
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
+              // Code PIN
+              SizedBox(
+                width: 300,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 20, 8),
+                  child: Column(
+                    children: [
+                      Text(step, style: Tv.label(14, color: Tv.gold)),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 0; i < 4; i++)
+                            Container(
+                              width: 18,
+                              height: 18,
+                              margin: const EdgeInsets.symmetric(horizontal: 8),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i < _pin.length
+                                    ? Tv.gold
+                                    : Colors.transparent,
+                                border: Border.all(color: Tv.gold, width: 2),
+                              ),
+                            ),
+                        ],
+                      ),
+                      SizedBox(
+                        height: 22,
+                        child: _busy
+                            ? const Padding(
+                                padding: EdgeInsets.only(top: 6),
+                                child: LinearProgressIndicator())
+                            : Text(_error ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Tv.title(14, color: Tv.red)),
+                      ),
+                      Expanded(child: _Keypad(onKey: _key)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

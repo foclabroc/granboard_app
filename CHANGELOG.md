@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.45
+
+- **Box Android TV sans téléphone** : sur l'écran du code et l'écran d'attente, bouton « UTILISER CETTE BOX SANS TÉLÉPHONE » (la box devient l'appareil qui joue : cible en Bluetooth, comptes, parties). Retour en mode écran : TV › « CET APPAREIL DEVIENT UN ÉCRAN ».
+- **Tout à la télécommande** : flèches pour passer d'un élément à l'autre (cadre doré autour de l'élément choisi, visible seulement quand on utilise les touches), OK pour valider, Retour pour revenir ; en partie, OK = SUIVANT quand aucun bouton n'est choisi ; intro, vidéos et écran de victoire passés avec OK ou Retour.
+- **Page En ligne refaite** (liste + fiche) : rubriques à gauche (À TRAITER, EN LIGNE, AMIS, TOUS, SALONS, RENDEZ-VOUS, MON PROFIL), liste des joueurs sans boutons au milieu, fiche du joueur choisi à droite (état, titre, phrase, rang, face à face) avec toutes les actions en gros boutons : DÉFIER / REGARDER / PRÉVENIR, ami, je veux jouer, rendez-vous, stats, bloquer. À la télécommande, la fiche suit la ligne choisie et OK passe au bouton DÉFIER.
+- **Saisie** : code PIN tapé avec les chiffres de la télécommande (ou du clavier), effacement avec la touche d'effacement ; pseudo avec le clavier de la box.
+
 ## v0.6.44
 
 - **Sécurité** (SQL `2026-12-02_securite.sql`) :

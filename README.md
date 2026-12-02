@@ -1,6 +1,6 @@
 # Foclaboard
 
-**Foclaboard** est une appli Android (Flutter) de fléchettes pour les cibles électroniques **GranBoard** (Dash et 3s), connectées en Bluetooth, et aussi les **VDarts** (H2, H3, H4, MINI ; pas encore essayé sur une vraie VDarts). Elle se joue en paysage, téléphone ou tablette posé à côté de la cible. Les comptes, stats, rangs et classements sont sur le serveur maison. Le même APK sert aussi d'écran sur une Android TV ou une tablette, et permet de jouer en ligne, chacun chez soi.
+**Foclaboard** est une appli Android (Flutter) de fléchettes pour les cibles électroniques **GranBoard** (Dash et 3s), connectées en Bluetooth, et aussi les **VDarts** (H2, H3, H4, MINI ; pas encore essayé sur une vraie VDarts). Elle se joue en paysage, téléphone ou tablette posé à côté de la cible. Les comptes, stats, rangs et classements sont sur le serveur maison. Le même APK sert aussi d'écran sur une Android TV ou une tablette (ou d'appli complète sur une box Android TV, à la télécommande), et permet de jouer en ligne, chacun chez soi.
 
 ![Accueil](docs/screenshots/accueil.jpg)
 
@@ -245,13 +245,13 @@ Chaque famille de jeux a son propre **thème** (arène pour le 01, ardoise pour 
 
 ![En ligne](docs/screenshots/en_ligne.jpg)
 
-- **Joueurs** : tous les comptes du serveur avec leur état (libre, en partie, ne pas déranger, vu il y a…), leur rang, filtres TOUS / EN LIGNE / AMIS et recherche.
+- **Liste + fiche** : rubriques à gauche (À TRAITER, EN LIGNE, AMIS, TOUS, SALONS, RENDEZ-VOUS, MON PROFIL), joueurs au milieu avec leur état (libre, en partie, ne pas déranger, vu il y a…) et leur rang, et à droite la fiche du joueur choisi avec toutes les actions.
 - **Amis** : demandes d'ami, bilan face à face (victoires / défaites), titres gagnés (Roi du 180, Finisseur de légende…).
 - **DÉFIER** un joueur libre : 1 contre 1 ou **2 contre 2** (une maison par équipe), au jeu de ton choix ; l'autre a 45 s pour accepter. **REVANCHE** à la fin.
 - **PRÉVENIR** un joueur absent que tu veux jouer, ou lui proposer un **rendez-vous**.
 - **REGARDER** la partie d'un joueur en direct, en ligne ou à la maison.
 - **Salons** de 2 à 4 cibles (maisons), publics ou privés sur invitation, avec plusieurs joueurs par maison.
-- **Mon espace** : ta phrase de profil, **Ne pas déranger**, tes salons et invitations.
+- **Mon profil** : ta phrase de profil, **Ne pas déranger**, état de la cible.
 - **Bloquer** un joueur : il ne peut plus te défier ni te regarder.
 - **Vidéo** : la caméra de chaque adversaire dans une vignette déplaçable (caméra, micro, caméra arrière). Elle passe en direct entre les téléphones (WebRTC) et, si besoin (4G, certaines box), par le relais TURN du serveur maison : voir `tools/turn/README.md`.
 
@@ -266,6 +266,8 @@ Chaque famille de jeux a son propre **thème** (arène pour le 01, ardoise pour 
 ## Écran TV
 
 Installe le même APK sur l'Android TV, ou passe une tablette en « mode écran » : elle affiche un code. Sur le téléphone : bouton **TV** › entre le code.
+
+**Box Android TV sans téléphone** : sur l'écran du code, « UTILISER CETTE BOX SANS TÉLÉPHONE » ; la box se connecte alors elle-même à la cible et toute l'appli se pilote à la **télécommande** (flèches, cadre doré autour de l'élément choisi, OK, Retour ; en partie OK = SUIVANT ; code PIN avec les chiffres de la télécommande). Retour en mode écran : bouton TV › « CET APPAREIL DEVIENT UN ÉCRAN ».
 
 - L'écran montre la partie en grand, les bandeaux, les vidéos, le joueur suivant (« ENSUITE ») et les fins conseillées.
 - Quand l'appli est quittée ou mise en arrière-plan sur le téléphone, l'écran revient à l'attente ; la partie revient au retour dans l'appli.

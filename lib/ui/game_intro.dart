@@ -15,6 +15,7 @@ import 'dartboard.dart';
 import 'game_theme.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'remote.dart';
 
 /// Intro « retransmission TV » au lancement d'une partie (4 s, maquette
 /// `intro_tv.html` choisie par foclabroc) : bandes en biseau, bandeau du jeu
@@ -227,49 +228,51 @@ class _IntroViewState extends State<_IntroView>
     final d = widget.data;
     return Material(
       type: MaterialType.transparency,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onDone,
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final t = _c.value * GameIntro.duration.inMilliseconds / 1000;
-            final out = _eIn(_prog(t, 3.5, 4.0));
-            return Stack(children: [
-              // fond fixe (noir teinté + vignette) : dessiné une seule fois
-              // fond fixe en fondu (0,25 s) : plus d'écran noir d'un coup
-              // avant que le bandeau arrive ; disparaît aussi en fondu
-              Positioned.fill(
-                  child: Baked(
-                      opacity:
-                          _eOut(_prog(t, 0, .25)) * (1 - _prog(t, 3.6, 4.0)),
-                      child: _staticPaint)),
-              // bandes plein écran : débordent de la zone 16:9
-              Positioned.fill(
-                  child:
-                      CustomPaint(painter: _BgPainter(t, out, d.col, d.col2))),
-              // contenu dessiné en 960 × 540 puis mis à l'échelle
-              Positioned.fill(
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: SizedBox(
-                    width: 960,
-                    height: 540,
-                    child: Stack(clipBehavior: Clip.none, children: [
-                      // grande cible cuite en image : légère, aussi sur la TV
-                      _bigBoard(t, out),
-                      Positioned.fill(
-                          child: CustomPaint(
-                              painter: _TitlePainter(t, out, d, _text))),
-                      ..._plates(t, out, d),
-                    ]),
+      child: SkipKeys(
+          onSkip: widget.onDone,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onDone,
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) {
+                final t = _c.value * GameIntro.duration.inMilliseconds / 1000;
+                final out = _eIn(_prog(t, 3.5, 4.0));
+                return Stack(children: [
+                  // fond fixe (noir teinté + vignette) : dessiné une seule fois
+                  // fond fixe en fondu (0,25 s) : plus d'écran noir d'un coup
+                  // avant que le bandeau arrive ; disparaît aussi en fondu
+                  Positioned.fill(
+                      child: Baked(
+                          opacity: _eOut(_prog(t, 0, .25)) *
+                              (1 - _prog(t, 3.6, 4.0)),
+                          child: _staticPaint)),
+                  // bandes plein écran : débordent de la zone 16:9
+                  Positioned.fill(
+                      child: CustomPaint(
+                          painter: _BgPainter(t, out, d.col, d.col2))),
+                  // contenu dessiné en 960 × 540 puis mis à l'échelle
+                  Positioned.fill(
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: SizedBox(
+                        width: 960,
+                        height: 540,
+                        child: Stack(clipBehavior: Clip.none, children: [
+                          // grande cible cuite en image : légère, aussi sur la TV
+                          _bigBoard(t, out),
+                          Positioned.fill(
+                              child: CustomPaint(
+                                  painter: _TitlePainter(t, out, d, _text))),
+                          ..._plates(t, out, d),
+                        ]),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ]);
-          },
-        ),
-      ),
+                ]);
+              },
+            ),
+          )),
     );
   }
 

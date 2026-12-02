@@ -44,6 +44,7 @@ import '../format.dart';
 import '../tournament.dart';
 import 'game_theme.dart';
 import 'victory.dart';
+import 'remote.dart';
 
 /// Partie en cours (01 / Freeze avec [settings] + [players], ou [game] déjà
 /// prêt : Cricket…).
@@ -150,8 +151,29 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
+  /// Télécommande : la page a le focus tant qu'aucun bouton n'est choisi ;
+  /// OK / Entrée = SUIVANT (RÉSULTATS à la fin), les flèches vont aux
+  /// boutons.
+  final _pageFocus = FocusNode(debugLabel: 'game-page');
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent || FocusManager.instance.primaryFocus != node) {
+      return KeyEventResult.ignored;
+    }
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.select ||
+        k == LogicalKeyboardKey.enter ||
+        k == LogicalKeyboardKey.numpadEnter ||
+        k == LogicalKeyboardKey.gameButtonA) {
+      game.finished ? _results() : _next();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   @override
   void dispose() {
+    _pageFocus.dispose();
     _botTimer?.cancel();
     _autoTimer?.cancel();
     _absentTimer?.cancel();
@@ -716,116 +738,125 @@ class _GamePageState extends State<GamePage> {
         if (didPop) return;
         if (await _confirmQuit() && context.mounted) Navigator.pop(context);
       },
-      child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 46,
-          titleSpacing: 0,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(game.title.toUpperCase(),
-                  style: Tv.title(24, color: Tv.gold)),
-              Text(game.rulesLabel.toUpperCase(), style: Tv.label(11)),
-            ],
-          ),
-          actions: [
-            if (_nextMatch != null && !game.finished)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: NextMatchChip(text: _nextMatch!),
-              ),
-            if (_room != null && !game.finished)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: _TurnChip(mine: _canAct, name: game.currentPlayer.name),
-              ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: Glass.deco(r: 8, shadow: false),
-              foregroundDecoration: Glass.sheen(8),
-              child: Column(
-                children: [
-                  Text('MANCHE', style: Tv.label(9)),
-                  Text(
-                    limit == null ? '${game.round}' : '${game.round}/$limit',
-                    style: Tv.title(18),
-                  ),
-                ],
-              ),
+      child: Focus(
+        focusNode: _pageFocus,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Scaffold(
+          appBar: AppBar(
+            toolbarHeight: 46,
+            titleSpacing: 0,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(game.title.toUpperCase(),
+                    style: Tv.title(24, color: Tv.gold)),
+                Text(game.rulesLabel.toUpperCase(), style: Tv.label(11)),
+              ],
             ),
-            ValueListenableBuilder<bool>(
-              valueListenable: AutoNext.on,
-              builder: (context, on, _) => Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: FilterChip(
-                  key: const ValueKey('auto-next'),
-                  visualDensity: VisualDensity.compact,
-                  selected: on,
-                  showCheckmark: false,
-                  avatar: Icon(on ? Icons.timer : Icons.timer_off, size: 16),
-                  label: const Text('AUTO'),
-                  tooltip:
-                      'Joueur suivant tout seul 5 s après les 3 fléchettes',
-                  onSelected: AutoNext.set,
+            actions: [
+              if (_nextMatch != null && !game.finished)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: NextMatchChip(text: _nextMatch!),
+                ),
+              if (_room != null && !game.finished)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child:
+                      _TurnChip(mine: _canAct, name: game.currentPlayer.name),
+                ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: Glass.deco(r: 8, shadow: false),
+                foregroundDecoration: Glass.sheen(8),
+                child: Column(
+                  children: [
+                    Text('MANCHE', style: Tv.label(9)),
+                    Text(
+                      limit == null ? '${game.round}' : '${game.round}/$limit',
+                      style: Tv.title(18),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Règles',
-              icon: const Icon(Icons.help_outline),
-              onPressed: () {
-                final (title, text) = rulesOf(game);
-                showRules(context, title, text);
-              },
-            ),
-            IconButton(
-              tooltip: 'Sons',
-              icon: const Icon(Icons.volume_up),
-              onPressed: () => showSoundSettings(context),
-            ),
-            HomeButton(confirm: _confirmQuit),
-          ],
-        ),
-        body: Column(
-          children: [
-            const BoardBanner(),
-            if (_room != null)
-              _OnlineBanner(
-                  room: _room!,
-                  finished: game.finished,
-                  onQuit: () => Navigator.pop(context)),
-            Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: gameView(game, _splash,
-                        actionBar: actionBar, onChangeTarget: _changeTarget),
+              ValueListenableBuilder<bool>(
+                valueListenable: AutoNext.on,
+                builder: (context, on, _) => Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: FilterChip(
+                    key: const ValueKey('auto-next'),
+                    visualDensity: VisualDensity.compact,
+                    selected: on,
+                    showCheckmark: false,
+                    avatar: Icon(on ? Icons.timer : Icons.timer_off, size: 16),
+                    label: const Text('AUTO'),
+                    tooltip:
+                        'Joueur suivant tout seul 5 s après les 3 fléchettes',
+                    onSelected: AutoNext.set,
                   ),
-                  if (_autoFor != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 2,
-                      child: Center(
-                          child: _AutoNextPill(
-                              key: ValueKey('auto-pill-$_autoFor'),
-                              onCancel: () => AutoNext.set(false))),
-                    ),
-                  if (_video != null)
-                    Positioned.fill(
-                      child: VideoBubble(
-                          call: _video!,
-                          names: _room!.isSalon
-                              ? {
-                                  for (final h in _room!.others)
-                                    h.home: h.player.name
-                                }
-                              : {'peer': _room!.peer?.name ?? 'l\'adversaire'}),
-                    ),
-                ],
+                ),
               ),
-            ),
-          ],
+              IconButton(
+                tooltip: 'Règles',
+                icon: const Icon(Icons.help_outline),
+                onPressed: () {
+                  final (title, text) = rulesOf(game);
+                  showRules(context, title, text);
+                },
+              ),
+              IconButton(
+                tooltip: 'Sons',
+                icon: const Icon(Icons.volume_up),
+                onPressed: () => showSoundSettings(context),
+              ),
+              HomeButton(confirm: _confirmQuit),
+            ],
+          ),
+          body: Column(
+            children: [
+              const BoardBanner(),
+              if (_room != null)
+                _OnlineBanner(
+                    room: _room!,
+                    finished: game.finished,
+                    onQuit: () => Navigator.pop(context)),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: gameView(game, _splash,
+                          actionBar: actionBar, onChangeTarget: _changeTarget),
+                    ),
+                    if (_autoFor != null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 2,
+                        child: Center(
+                            child: _AutoNextPill(
+                                key: ValueKey('auto-pill-$_autoFor'),
+                                onCancel: () => AutoNext.set(false))),
+                      ),
+                    if (_video != null)
+                      Positioned.fill(
+                        child: VideoBubble(
+                            call: _video!,
+                            names: _room!.isSalon
+                                ? {
+                                    for (final h in _room!.others)
+                                      h.home: h.player.name
+                                  }
+                                : {
+                                    'peer': _room!.peer?.name ?? 'l\'adversaire'
+                                  }),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -841,7 +872,7 @@ class _AutoNextPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final secs = AutoNext.delay.inSeconds.toDouble();
-    return GestureDetector(
+    return Tappable(
       onTap: onCancel,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),

@@ -34,9 +34,14 @@ import 'tv_idle.dart';
 class TvHome extends StatefulWidget {
   final TvClient? client; // injecté en test
   final VoidCallback? onPhoneMode; // « utiliser en mode téléphone »
+  final String phoneModeLabel;
   final String deviceName; // « TV » ou « Tablette »
   const TvHome(
-      {super.key, this.client, this.onPhoneMode, this.deviceName = 'TV'});
+      {super.key,
+      this.client,
+      this.onPhoneMode,
+      this.deviceName = 'TV',
+      this.phoneModeLabel = 'MODE TÉLÉPHONE'});
 
   @override
   State<TvHome> createState() => _TvHomeState();
@@ -194,12 +199,14 @@ class _TvHomeState extends State<TvHome> {
               if (i is num) i.toInt()
           ],
           client: client,
-          onPhoneMode: widget.onPhoneMode);
+          onPhoneMode: widget.onPhoneMode,
+          phoneModeLabel: widget.phoneModeLabel);
     } else {
       body = _CodeScreen(
           client: client,
           deviceName: widget.deviceName,
-          onPhoneMode: widget.onPhoneMode);
+          onPhoneMode: widget.onPhoneMode,
+          phoneModeLabel: widget.phoneModeLabel);
     }
     return Scaffold(
       body: TvBackground(
@@ -247,9 +254,13 @@ class _TvHomeState extends State<TvHome> {
 class _CodeScreen extends StatelessWidget {
   final TvClient client;
   final VoidCallback? onPhoneMode;
+  final String phoneModeLabel;
   final String deviceName;
   const _CodeScreen(
-      {required this.client, required this.deviceName, this.onPhoneMode});
+      {required this.client,
+      required this.deviceName,
+      this.onPhoneMode,
+      this.phoneModeLabel = 'MODE TÉLÉPHONE'});
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +351,7 @@ class _CodeScreen extends StatelessWidget {
                       TextButton.icon(
                         onPressed: onPhoneMode,
                         icon: const Icon(Icons.smartphone),
-                        label: const Text('MODE TÉLÉPHONE'),
+                        label: Text(phoneModeLabel),
                       ),
                     ],
                   ],
@@ -361,11 +372,13 @@ class _Lobby extends StatelessWidget {
   final List<int> ids;
   final TvClient client;
   final VoidCallback? onPhoneMode; // tablette : revenir en mode téléphone
+  final String phoneModeLabel;
   const _Lobby(
       {required this.host,
       required this.ids,
       required this.client,
-      this.onPhoneMode});
+      this.onPhoneMode,
+      this.phoneModeLabel = 'MODE TÉLÉPHONE'});
 
   @override
   Widget build(BuildContext context) {
@@ -420,7 +433,7 @@ class _Lobby extends StatelessWidget {
               key: const ValueKey('lobby-phone-mode'),
               onPressed: onPhoneMode,
               icon: const Icon(Icons.smartphone, size: 16),
-              label: Text('MODE TÉLÉPHONE', style: Tv.label(13)),
+              label: Text(phoneModeLabel, style: Tv.label(13)),
             ),
           ),
       ],

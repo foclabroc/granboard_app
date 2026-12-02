@@ -11,6 +11,7 @@ import 'theme.dart';
 import 'widgets.dart';
 import '../format.dart';
 import 'stats_page.dart';
+import 'remote.dart';
 
 const _kinds = [
   ('rating', 'RANG'),
@@ -296,7 +297,7 @@ class _TopListState extends State<_TopList> {
                 _ => Tv.muted,
               };
               // Toucher un joueur : sa page de stats et de rang
-              return GestureDetector(
+              return Tappable(
                 key: ValueKey('rank-row-${r['id']}'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => openPlayerStats(context,

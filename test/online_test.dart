@@ -226,11 +226,12 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(theme: Tv.theme(), home: const OnlinePage()));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('SOPHIE'), findsOneWidget);
+    // liste + fiche du 1er joueur choisie d'office
+    expect(find.text('SOPHIE'), findsNWidgets(2));
     expect(find.text('DÉFIER'), findsOneWidget);
-    expect(find.text('LIBRE'), findsOneWidget);
-    expect(find.text('JOUEURS (1)'), findsOneWidget);
-    expect(find.text('MON ESPACE'), findsOneWidget);
+    expect(find.text('LIBRE'), findsWidgets);
+    expect(find.byKey(const ValueKey('people-online')), findsOneWidget);
+    expect(find.text('MON PROFIL'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -243,7 +244,7 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(theme: Tv.theme(), home: const OnlinePage()));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('JOUEURS (1)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('people-online')), findsOneWidget);
     expect(find.byKey(const ValueKey('people-search')), findsOneWidget);
     expect(find.text('DÉFIER'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -466,17 +467,16 @@ void main() {
         .firstWhere((p) => p.name == 'Zoé')
         .id;
     expect(find.textContaining('VU '), findsWidgets);
+    await tester.tap(find.byKey(ValueKey('person-$id')));
+    await tester.pump();
     await tester.tap(find.byKey(ValueKey('want-$id')));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('PRÉVENU ✓'), findsOneWidget);
     expect(server.wants, hasLength(1));
-    // menu : bloquer
-    await tester.tap(find.byKey(ValueKey('person-menu-$id')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Proposer un rendez-vous'), findsOneWidget);
-    await tester.tap(find.text('Bloquer'));
+    // fiche : rendez-vous, bloquer
+    expect(find.byKey(ValueKey('date-ask-$id')), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('block-$id')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const ValueKey('block-yes')));
@@ -484,7 +484,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('DÉBLOQUER'), findsOneWidget);
     expect(find.textContaining('BLOQUÉ'), findsWidgets);
-    // ne pas déranger
+    // ne pas déranger (mon profil)
+    await tester.tap(find.byKey(const ValueKey('people-me')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('dnd')));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
@@ -542,26 +544,23 @@ void main() {
         .pumpWidget(MaterialApp(theme: Tv.theme(), home: const OnlinePage()));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
+    // d'office : les joueurs en ligne
+    expect(find.text('ZOÉ'), findsNothing);
+    Finder count(String id, String n) => find.descendant(
+        of: find.byKey(ValueKey('people-$id')), matching: find.text(n));
+    expect(count('all', '2'), findsOneWidget);
+    expect(count('online', '1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('people-all')));
+    await tester.pump();
     expect(find.text('ZOÉ'), findsOneWidget);
     expect(find.textContaining('VU '), findsOneWidget);
-    expect(find.text('TOUS (2)'), findsOneWidget);
-    expect(find.text('EN LIGNE (1)'), findsOneWidget);
-    // les 3 filtres tiennent à côté de la recherche, sans passer dessous
-    final friendsBox =
-        tester.getRect(find.byKey(const ValueKey('people-friends')));
-    final searchBox =
-        tester.getRect(find.byKey(const ValueKey('people-search')));
-    expect(friendsBox.right, lessThanOrEqualTo(searchBox.left));
-    expect(friendsBox.width, greaterThan(40));
     // défi impossible hors ligne
     final id = OnlineService.instance.people
         .firstWhere((p) => p.name == 'Zoé')
         .id;
-    expect(
-        find.descendant(
-            of: find.byKey(ValueKey('person-$id')),
-            matching: find.text('DÉFIER')),
-        findsNothing);
+    await tester.tap(find.byKey(ValueKey('person-$id')));
+    await tester.pump();
+    expect(find.byKey(ValueKey('challenge-$id')), findsNothing);
     expect(find.byKey(ValueKey('want-$id')), findsOneWidget);
     // demande d'ami
     await tester.tap(find.byKey(ValueKey('friend-add-$id')));
@@ -572,12 +571,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('people-online')));
     await tester.pump();
     expect(find.text('ZOÉ'), findsNothing);
-    expect(find.text('SOPHIE'), findsOneWidget);
+    expect(find.text('SOPHIE'), findsWidgets);
     // recherche
     await tester.tap(find.byKey(const ValueKey('people-all')));
     await tester.enterText(find.byKey(const ValueKey('people-search')), 'zo');
     await tester.pump();
-    expect(find.text('ZOÉ'), findsOneWidget);
+    expect(find.text('ZOÉ'), findsWidgets);
     expect(find.text('SOPHIE'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

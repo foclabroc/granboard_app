@@ -5,6 +5,7 @@ import '../main.dart' show GranBoardAppState;
 import '../server.dart';
 import '../tv_link.dart';
 import 'theme.dart';
+import 'remote.dart';
 
 /// Bouton CAST : menu « Diffuser l'écran » d'Android ; message si le
 /// téléphone n'en a pas.
@@ -321,7 +322,7 @@ class _TvSheetState extends State<_TvSheet> {
     final cam = link.camScreens.isNotEmpty;
     final tab = cam ? _tab : 0;
     Widget pill(int i, String label, IconData icon) => Expanded(
-          child: GestureDetector(
+          child: Tappable(
             key: ValueKey('tv-tab-$i'),
             onTap: () => setState(() => _tab = i),
             child: Container(

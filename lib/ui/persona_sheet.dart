@@ -5,6 +5,7 @@ import '../game/bot.dart';
 import '../game/personas.dart';
 import '../rank.dart';
 import 'theme.dart';
+import 'remote.dart';
 
 /// Galerie des adversaires virtuels (« Ajouter des joueurs ›
 /// ADVERSAIRES ») : cartes à gauche, fiche du personnage à droite. Renvoie
@@ -80,7 +81,7 @@ class _PersonaGalleryState extends State<_PersonaGallery> {
     final (wins, losses) = rec.of(p.id);
     final sel = p == _sel;
     final rank = rankOf(p.note);
-    return GestureDetector(
+    return Tappable(
       key: ValueKey('persona-${p.id}'),
       onTap: () => setState(() => _sel = p),
       child: Container(

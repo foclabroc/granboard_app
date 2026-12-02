@@ -19,6 +19,7 @@ import '../players.dart';
 import '../format.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'remote.dart';
 
 /// Une place du podium : un joueur, ou une équipe.
 class PodiumEntry {
@@ -160,27 +161,29 @@ class _VictoryIntroState extends State<VictoryIntro>
       Positioned.fill(
         child: FadeTransition(
           opacity: ReverseAnimation(_out),
-          child: GestureDetector(
-            key: const Key('victory'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _close,
-            child: Material(
-              color: Colors.black,
-              child: ClipRect(
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(
-                    width: _sw,
-                    height: _sh,
-                    child: AnimatedBuilder(
-                      animation: Listenable.merge([_in, _fall]),
-                      builder: (context, _) => _stage(),
+          child: SkipKeys(
+              onSkip: _close,
+              child: GestureDetector(
+                key: const Key('victory'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _close,
+                child: Material(
+                  color: Colors.black,
+                  child: ClipRect(
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
+                        width: _sw,
+                        height: _sh,
+                        child: AnimatedBuilder(
+                          animation: Listenable.merge([_in, _fall]),
+                          builder: (context, _) => _stage(),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
+              )),
         ),
       ),
     ]);

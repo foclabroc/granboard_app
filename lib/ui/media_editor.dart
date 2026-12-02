@@ -13,6 +13,7 @@ import '../players.dart';
 import '../server.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'remote.dart';
 
 void _toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -396,7 +397,7 @@ class _RecordDialogState extends State<_RecordDialog>
         width: 360,
         child: Row(
           children: [
-            GestureDetector(
+            Tappable(
               onTap: _recording ? _stop : _start,
               child: SizedBox(
                 width: 96,

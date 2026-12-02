@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../audio.dart';
 import '../granboard.dart';
 import '../tv/tv_gfx.dart';
+import 'remote.dart';
 
 /// Coups réussis fêtés par une animation plein écran.
 enum Award {
@@ -316,33 +317,35 @@ class _AwardVideoState extends State<_AwardVideo> {
     // Tant que la vidéo n'est pas prête, l'écran reste utilisable
     return IgnorePointer(
       ignoring: !_ready,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _close,
-        child: AnimatedOpacity(
-          opacity: _ready ? widget.opacity : 0,
-          duration: const Duration(milliseconds: 150),
-          // Plein écran : la vidéo (16:9) remplit l'écran, rognée en haut et
-          // en bas sur un écran plus allongé (texte au centre, toujours vu)
-          child: ColoredBox(
-            color: Colors.black,
-            child: c == null || !_ready
-                ? const SizedBox.shrink()
-                : SizedBox.expand(
-                    child: ClipRect(
-                      child: FittedBox(
-                        fit: BoxFit.cover,
-                        child: SizedBox(
-                          width: c.value.size.width,
-                          height: c.value.size.height,
-                          child: VideoPlayer(c),
+      child: SkipKeys(
+          onSkip: _close,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _close,
+            child: AnimatedOpacity(
+              opacity: _ready ? widget.opacity : 0,
+              duration: const Duration(milliseconds: 150),
+              // Plein écran : la vidéo (16:9) remplit l'écran, rognée en haut et
+              // en bas sur un écran plus allongé (texte au centre, toujours vu)
+              child: ColoredBox(
+                color: Colors.black,
+                child: c == null || !_ready
+                    ? const SizedBox.shrink()
+                    : SizedBox.expand(
+                        child: ClipRect(
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            child: SizedBox(
+                              width: c.value.size.width,
+                              height: c.value.size.height,
+                              child: VideoPlayer(c),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-          ),
-        ),
-      ),
+              ),
+            ),
+          )),
     );
   }
 }
