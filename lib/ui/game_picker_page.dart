@@ -109,6 +109,8 @@ class GamePickerPage extends StatelessWidget {
                   // reste au milieu)
                   child: LayoutBuilder(builder: (context, c) {
                     const gap = 10.0, pad = 12.0;
+                    // 01 / Cricket : logos carrés sans bandeau du nom
+                    final ar = kind == 'x01' || kind == 'cricket' ? 1.0 : .82;
                     final w = c.maxWidth - 2 * pad;
                     final h = c.maxHeight - 26;
                     final n = items.length;
@@ -122,7 +124,7 @@ class GamePickerPage extends StatelessWidget {
                     var tw = ((w - (cols - 1) * gap) / cols).clamp(0.0, 210.0);
                     // tout tient en hauteur : tuiles aussi grandes que
                     // possible, sinon on fait défiler
-                    final fitH = (h - (rows - 1) * gap) / rows * .82;
+                    final fitH = (h - (rows - 1) * gap) / rows * ar;
                     if (fitH >= (w - (cols0 - 1) * gap) / cols0) {
                       tw = tw.clamp(0.0, fitH);
                     }
@@ -146,7 +148,7 @@ class GamePickerPage extends StatelessWidget {
                     ];
                     Widget tile(PickItem it) => SizedBox(
                           width: tw,
-                          height: tw / .82,
+                          height: tw / ar,
                           child: _PickTile(
                             item: it,
                             onTap: () => Navigator.push(
@@ -220,6 +222,8 @@ class _PickTile extends StatelessWidget {
     final c = item.tint;
     // Bandeau et nom qui grandissent avec la tuile (01 : 5 grandes tuiles)
     final k = w.isFinite ? (w / 130).clamp(1.0, 1.6) : 1.0;
+    // 01 et Cricket : le nom est déjà écrit dans le logo, pas de bandeau
+    final logo = item.image.contains('/x01_') || item.image.contains('/cr_');
     return TileFx(
       seed: item.id,
       shine: .26,
@@ -238,8 +242,9 @@ class _PickTile extends StatelessWidget {
               children: [
                 Expanded(
                   child: ClipRRect(
-                    borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(10)),
+                    borderRadius: logo
+                        ? BorderRadius.circular(10)
+                        : const BorderRadius.vertical(top: Radius.circular(10)),
                     child: Stack(fit: StackFit.expand, children: [
                       // icône plus vive (saturation + contraste), un peu
                       // transparente
@@ -266,51 +271,53 @@ class _PickTile extends StatelessWidget {
                   ),
                 ),
                 // Même hauteur pour toutes les tuiles (avec ou sans sous-titre)
-                Container(
-                  height: 40 * k,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.lerp(c, Colors.white, .15)!.withValues(alpha: .7),
-                        c.withValues(alpha: .4),
+                if (!logo)
+                  Container(
+                    height: 40 * k,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.lerp(c, Colors.white, .15)!
+                              .withValues(alpha: .7),
+                          c.withValues(alpha: .4),
+                        ],
+                      ),
+                      borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(10)),
+                    ),
+                    foregroundDecoration: const BoxDecoration(
+                      borderRadius:
+                          BorderRadius.vertical(bottom: Radius.circular(10)),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
+                        stops: [0, .12],
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(item.label.toUpperCase(),
+                              maxLines: 1,
+                              style: Band.text(Tv.title(
+                                  15 * k * (item.label.length <= 4 ? 1.7 : 1),
+                                  color: Colors.white))),
+                        ),
+                        if (item.sub.isNotEmpty)
+                          Text(item.sub.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Tv.label(9 * k.clamp(1.0, 1.2),
+                                  color: Colors.white70)),
                       ],
                     ),
-                    borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(10)),
                   ),
-                  foregroundDecoration: const BoxDecoration(
-                    borderRadius:
-                        BorderRadius.vertical(bottom: Radius.circular(10)),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
-                      stops: [0, .12],
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(item.label.toUpperCase(),
-                            maxLines: 1,
-                            style: Band.text(Tv.title(
-                                15 * k * (item.label.length <= 4 ? 1.7 : 1),
-                                color: Colors.white))),
-                      ),
-                      if (item.sub.isNotEmpty)
-                        Text(item.sub.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Tv.label(9 * k.clamp(1.0, 1.2),
-                                color: Colors.white70)),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),

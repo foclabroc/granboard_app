@@ -36,7 +36,7 @@ Future<void> showPhotoSheet(BuildContext context, PlayerProfile p) async {
             const TvSection('Avatar', padding: EdgeInsets.only(bottom: 8)),
             LayoutBuilder(builder: (context, box) {
               const gap = 8.0;
-              final size = ((box.maxWidth - gap * 7) / 8).clamp(40.0, 78.0);
+              final size = ((box.maxWidth - gap * 9) / 10).clamp(40.0, 72.0);
               return Wrap(
                 alignment: WrapAlignment.center,
                 spacing: gap,

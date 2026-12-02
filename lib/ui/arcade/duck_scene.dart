@@ -54,9 +54,9 @@ class DuckArt {
 /// Rangées dans l'image du stand : eau (y du canard), places de x0 à x1,
 /// bande à poser devant (haut, bas), hauteur d'un canard.
 const _lanes = [
-  (y: 322.0, x0: 285.0, x1: 995.0, top: 296.0, bot: 394.0, h: 104.0),
-  (y: 404.0, x0: 212.0, x1: 1066.0, top: 386.0, bot: 494.0, h: 132.0),
-  (y: 510.0, x0: 135.0, x1: 1150.0, top: 486.0, bot: 606.0, h: 172.0),
+  (y: 306.0, x0: 285.0, x1: 995.0, top: 296.0, bot: 394.0, h: 96.0),
+  (y: 392.0, x0: 212.0, x1: 1066.0, top: 386.0, bot: 494.0, h: 118.0),
+  (y: 496.0, x0: 135.0, x1: 1150.0, top: 486.0, bot: 606.0, h: 148.0),
 ];
 const _laneImgTop = 290.0;
 

@@ -161,6 +161,84 @@ class BoardSkin {
     realistic: true,
   );
 
+  static const ocean = BoardSkin(
+    id: 'ocean',
+    name: 'Océan',
+    background: Color(0xFF041722),
+    rim: Color(0xFF19D3C5),
+    singleDark: Color(0xFF07283A),
+    singleLight: Color(0xFFD8F3EE),
+    ringA: Color(0xFF0E7C9E),
+    ringB: Color(0xFF19D3C5),
+    wire: Color(0xFF6FB7C4),
+    numbers: Color(0xFFBFF6F0),
+  );
+
+  static const toxic = BoardSkin(
+    id: 'toxic',
+    name: 'Toxique',
+    background: Color(0xFF0B0712),
+    rim: Color(0xFF9BFF2E),
+    singleDark: Color(0xFF15101F),
+    singleLight: Color(0xFF2C2340),
+    ringA: Color(0xFF9BFF2E),
+    ringB: Color(0xFFA63DFF),
+    wire: Color(0xFF6E5A8A),
+    numbers: Color(0xFFD7FF9E),
+  );
+
+  static const royal = BoardSkin(
+    id: 'royal',
+    name: 'Royal',
+    background: Color(0xFF12081F),
+    rim: Color(0xFFE8B63C),
+    singleDark: Color(0xFF1E0F33),
+    singleLight: Color(0xFFF1E6C8),
+    ringA: Color(0xFF6A2FD0),
+    ringB: Color(0xFFE8B63C),
+    wire: Color(0xFFBFA056),
+    numbers: Color(0xFFFFE3A0),
+  );
+
+  static const ruby = BoardSkin(
+    id: 'ruby',
+    name: 'Rubis',
+    background: Color(0xFF0A0505),
+    rim: Color(0xFFE0243A),
+    singleDark: Color(0xFF140A0B),
+    singleLight: Color(0xFFC9C3C4),
+    ringA: Color(0xFFE0243A),
+    ringB: Color(0xFF5A0D16),
+    wire: Color(0xFF8C7A7C),
+    numbers: Color(0xFFFFB3BC),
+  );
+
+  static const emerald = BoardSkin(
+    id: 'emerald',
+    name: 'Émeraude',
+    background: Color(0xFF041209),
+    rim: Color(0xFF2ECC71),
+    singleDark: Color(0xFF0A1F12),
+    singleLight: Color(0xFFE9E2C8),
+    ringA: Color(0xFF1E9E55),
+    ringB: Color(0xFFD4AF37),
+    wire: Color(0xFFA9B98A),
+    numbers: Color(0xFFCFF7DC),
+  );
+
+  static const retro = BoardSkin(
+    id: 'retro',
+    name: 'Rétro 70',
+    background: Color(0xFF1B0F08),
+    rim: Color(0xFFFF8C1A),
+    singleDark: Color(0xFF3A2216),
+    singleLight: Color(0xFFF3DDB3),
+    ringA: Color(0xFFE2571E),
+    ringB: Color(0xFF1F8A8A),
+    wire: Color(0xFFC79A5E),
+    numbers: Color(0xFFFFE0B0),
+  );
+
   static const all = [
     real,
     classic,
@@ -170,7 +248,13 @@ class BoardSkin {
     blackGold,
     ice,
     sakura,
-    ember
+    ember,
+    ocean,
+    toxic,
+    royal,
+    ruby,
+    emerald,
+    retro,
   ];
   static BoardSkin byId(String? id) =>
       all.firstWhere((s) => s.id == id, orElse: () => classic);

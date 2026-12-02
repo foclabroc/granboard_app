@@ -40,7 +40,9 @@ const kTurnSounds = {
 /// l'enregistre comme photo du joueur : rien de plus côté serveur.
 const kAvatars = [
   'bullseye', 'crossed', 't180', 'flame', 'crown', 'trophy', 'skull', 'bolt', //
-  'crosshair', 'spade', 'shield', 'neon', 'pint', 'flight', 'dbull', 'ice',
+  'crosshair', 'spade', 'shield', 'neon', 'pint', 'flight', 'dbull', 'ice', //
+  'rocket', 'star', 'gem', 'dice', 'clover', 'eightball', 'ghost', //
+  'alien', 'medal', 'heart', 'moon', 'ninja', 'shark', 'joker',
 ];
 
 String avatarAsset(String id) => 'assets/avatars/$id.jpg';

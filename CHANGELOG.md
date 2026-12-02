@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.43
+
+- README : toutes les captures refaites avec l'habillage actuel (accueil, mosaïques, En ligne, Tournois, cibles, son, fonds des jeux) + une petite capture en partie de chaque jeu (01, Freeze, Medley, 9 Cricket, 18 Entraînement, 36 Party).
+- **14 nouveaux avatars** (fusée, étoile, diamant, dés, trèfle, boule 8, fantôme, alien, médaille, cœur, lune, ninja, requin, joker) : 30 en tout.
+- **6 nouvelles cibles** : Océan, Toxique, Royal, Rubis, Émeraude, Rétro 70 (15 en tout).
+- **Écran d'attente de la TV** : à la place de la cible flottante, tous les jeux (01, Cricket, Party, Entraînement) en 2 colonnes de 4 tuiles qui montent d'une rangée toutes les 3 secondes, avec le nom des jeux Party et Entraînement sous leur icône.
+- **Tir aux canards** : canards remontés et un peu plus petits, leur numéro n'est plus caché par les vagues ni par le canard de devant.
+- **Mosaïques 01 et Cricket** : plus de bandeau du nom sous les logos (le nom est déjà écrit dedans), tuiles carrées.
+
 ## v0.6.42
 
 - **Nouveau jeu Party : Tir aux canards** (1 à 8 joueurs, 5, 10 ou 15 manches). Stand de fête foraine : 3 rangées de canards numérotés défilent sur l'eau et avancent d'une place après chaque fléchette. Simple du numéro = canard de devant (10), double = milieu (20), triple = fond (30) ; canard d'or = points doublés, bull = tous les canards d'or (sinon 25) ; 3 canards dans le tour = CARTON PLEIN +30. Canards qui basculent dans une pluie de plumes, éclaboussures, ampoules qui clignotent. Sur la cible, les cases des canards présents s'allument.

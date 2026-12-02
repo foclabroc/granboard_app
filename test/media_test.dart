@@ -32,9 +32,9 @@ void main() {
     expect(jpeg.length, lessThan(55000));
   });
 
-  test('Avatars fournis : 16 JPEG 256 px acceptés par le serveur', () {
-    expect(kAvatars.length, 16);
-    expect(kAvatars.toSet().length, 16);
+  test('Avatars fournis : 30 JPEG 256 px acceptés par le serveur', () {
+    expect(kAvatars.length, 30);
+    expect(kAvatars.toSet().length, 30);
     for (final id in kAvatars) {
       final bytes = File(avatarAsset(id)).readAsBytesSync();
       final im = img.decodeJpg(bytes)!;

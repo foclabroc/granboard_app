@@ -367,7 +367,6 @@ class _Lobby extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final h = MediaQuery.sizeOf(context).height;
     return Stack(
       children: [
         Padding(
@@ -381,13 +380,8 @@ class _Lobby extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Flexible(
-                      child: LayoutBuilder(
-                        builder: (context, c) => FloatingBoard(
-                            size: min(c.maxHeight * 0.85, c.maxWidth * 0.8)
-                                .clamp(80.0, h * 0.55)),
-                      ),
-                    ),
+                    // tous les jeux qui défilent (à la place de la cible)
+                    const Expanded(child: GameShowcase()),
                     const SizedBox(height: 8),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -516,8 +510,7 @@ class _TvGameState extends State<_TvGame> {
               if (mounted) setState(() => _introCover = false);
             });
           }
-          _fx.start(_game!,
-              delay: intro ? GameIntro.delay : Duration.zero);
+          _fx.start(_game!, delay: intro ? GameIntro.delay : Duration.zero);
         });
       }
       return;
@@ -552,7 +545,8 @@ class _TvGameState extends State<_TvGame> {
     final key = (
       g,
       g.actionLog.length,
-      canonicalJson([s['colors'], s['boards'], s['skin'], s['cricket'], s['anim']]),
+      canonicalJson(
+          [s['colors'], s['boards'], s['skin'], s['cricket'], s['anim']]),
       Tv.current,
     );
     if (_view == null || key != _viewKey) {
@@ -606,8 +600,7 @@ class _TvGameState extends State<_TvGame> {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(g.title.toUpperCase(),
-                              maxLines: 1,
-                              style: Tv.title(30, color: Tv.gold)),
+                              maxLines: 1, style: Tv.title(30, color: Tv.gold)),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -621,15 +614,13 @@ class _TvGameState extends State<_TvGame> {
                       NextUpChip(
                           game: g,
                           scale: 1.2,
-                          maxWidth:
-                              min(280 * 1.2, w * (next ? 0.35 : 0.45))),
+                          maxWidth: min(280 * 1.2, w * (next ? 0.35 : 0.45))),
                       if (next) ...[
                         const SizedBox(width: 12),
                         ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: w * 0.3),
                           child: NextMatchChip(
-                              text: widget.state['next'] as String,
-                              scale: 1.3),
+                              text: widget.state['next'] as String, scale: 1.3),
                         ),
                       ],
                     ],
@@ -694,7 +685,9 @@ String videoErrorSummary(String e, {bool camera = false}) {
   // Dernière cause donnée par le lecteur (copie locale de video_player_android)
   final causes = e.split(' | cause: ');
   if (causes.length > 1) {
-    var c = causes.last.trim().replaceFirst(RegExp(r'^[\w.$]+(Exception|Error): '), '');
+    var c = causes.last
+        .trim()
+        .replaceFirst(RegExp(r'^[\w.$]+(Exception|Error): '), '');
     if (c.length > 110) c = '${c.substring(0, 110)}…';
     if (c.isNotEmpty && !parts.any((p) => c.contains(p) || p.contains(c))) {
       parts.add(c);

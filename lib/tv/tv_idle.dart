@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../server.dart';
 import '../ui/dartboard.dart';
+import '../ui/game_picker_page.dart' show PickItem, pickItems;
 import '../ui/players_page.dart' show RatingBadge;
 import '../ui/stats_page.dart' show colorOfIndex;
 import '../ui/theme.dart';
@@ -456,6 +457,149 @@ class _TvRecentPanelState extends State<TvRecentPanel> {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Vitrine des jeux de l'écran d'attente (v0.6.43, à la place de la cible
+/// flottante) : toutes les tuiles de la mosaïque (01, Cricket, Party,
+/// Entraînement) en 2 colonnes de 4 qui montent d'une rangée (0,6 s)
+/// toutes les 3,2 s, dans leur propre couche.
+class GameShowcase extends StatefulWidget {
+  const GameShowcase({super.key});
+
+  /// Toutes les tuiles, avec le nom de leur famille.
+  static List<(String, PickItem)> get games => [
+        for (final (f, k) in const [
+          ('01', 'x01'),
+          ('CRICKET', 'cricket'),
+          ('PARTY', 'party'),
+          ('ENTRAÎNEMENT', 'practice'),
+        ])
+          for (final it in pickItems(k)) (f, it),
+      ];
+
+  /// Temps entre 2 jeux (les tests le raccourcissent ou l'arrêtent).
+  static Duration every = const Duration(milliseconds: 3200);
+
+  @override
+  State<GameShowcase> createState() => _GameShowcaseState();
+}
+
+class _GameShowcaseState extends State<GameShowcase>
+    with SingleTickerProviderStateMixin {
+  late final List<(String, PickItem)> _games = GameShowcase.games;
+  late final AnimationController _slide = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 600));
+  Timer? _timer;
+  int _at = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(GameShowcase.every, (_) => _next());
+  }
+
+  Future<void> _next() async {
+    if (!mounted || _slide.isAnimating) return;
+    await _slide.forward(from: 0);
+    if (!mounted) return;
+    setState(() => _at = (_at + 1) % _games.length);
+    _slide.value = 0;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _slide.dispose();
+    super.dispose();
+  }
+
+  (String, PickItem) _game(int i) => _games[i % _games.length];
+
+  /// 2 colonnes de 4 : une rangée de 2 jeux monte toutes les 3,2 s.
+  static const _cols = 2, _rows = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: ClipRect(child: LayoutBuilder(builder: (context, c) {
+        final w = c.maxWidth, h = c.maxHeight;
+        const gap = 8.0;
+        final tile = min((w - gap) / _cols, (h - (_rows - 1) * gap) / _rows)
+            .clamp(30.0, 400.0);
+        final step = tile + gap;
+        final left = (w - _cols * tile - gap) / 2;
+        final top = (h - _rows * step + gap) / 2;
+        return AnimatedBuilder(
+          animation: _slide,
+          builder: (context, _) {
+            final t = Curves.easeInOutCubic.transform(_slide.value);
+            return Stack(children: [
+              // rangée 0 qui sort en haut … rangée 4 qui entre en bas
+              for (var r = 0; r <= _rows; r++)
+                for (var col = 0; col < _cols; col++)
+                  () {
+                    final y = r - t; // en rangées, 0 = en haut
+                    final o = y < 0
+                        ? (1 + y).clamp(0.0, 1.0)
+                        : y > _rows - 1
+                            ? (_rows - y).clamp(0.0, 1.0)
+                            : 1.0;
+                    final (fam, it) = _game((_at + r) * _cols + col);
+                    return Positioned(
+                      key: ValueKey('show-$fam-${it.id}'),
+                      left: left + col * (tile + gap),
+                      top: top + y * step,
+                      width: tile,
+                      height: tile,
+                      child: Opacity(opacity: o, child: _card(fam, it, tile)),
+                    );
+                  }(),
+            ]);
+          },
+        );
+      })),
+    );
+  }
+
+  /// Tuile : icône du jeu ; nom en bas sauf pour les logos 01 / Cricket
+  /// (déjà écrit dedans).
+  Widget _card(String fam, PickItem it, double s) {
+    final logo = it.image.contains('/x01_') || it.image.contains('/cr_');
+    return DecoratedBox(
+      decoration: Glass.deco(r: s * .1, tint: it.tint),
+      child: Padding(
+        padding: EdgeInsets.all(s * .035),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(s * .075),
+          child: Stack(fit: StackFit.expand, children: [
+            Image.asset(it.image,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+                errorBuilder: (_, __, ___) => ColoredBox(color: it.tint)),
+            if (!logo)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 4, vertical: s * .025),
+                  color: it.tint.withValues(alpha: .72),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(it.label.toUpperCase(),
+                        maxLines: 1,
+                        style: Band.text(
+                            Tv.title(max(10.0, s * .11), color: Colors.white))),
+                  ),
+                ),
+              ),
+          ]),
         ),
       ),
     );

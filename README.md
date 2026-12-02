@@ -59,6 +59,10 @@ Chaque jeu se règle dans son tableau de configuration (voir plus bas). Le bouto
 
 ![01](docs/screenshots/x01.jpg)
 
+| 501 en partie | Freeze 501 (équipes) |
+|---|---|
+| <img src="docs/screenshots/jeux/x01_501.jpg" width="400"> | <img src="docs/screenshots/jeux/x01_freeze.jpg" width="400"> |
+
 Partir de 301, 501, 701 ou 901 et descendre **exactement à 0**.
 
 - **Début** : Open (tout compte), Double (il faut un double pour commencer) ou Master (double, triple ou bull).
@@ -74,23 +78,25 @@ Partir de 301, 501, 701 ou 901 et descendre **exactement à 0**.
 
 Fermer les numéros (3 marques : simple = 1, double = 2, triple = 3) puis marquer des points dessus. 2 à 10 joueurs, en individuel ou en **équipes**, avec une limite de manches (20 par défaut).
 
-| Variante | Règle |
-|---|---|
-| **Cricket** | 20 à 15 et bull. Un numéro fermé rapporte des points tant qu'un adversaire ne l'a pas fermé. Tout fermer avec le meilleur score pour gagner. |
-| **Cut Throat** | Les points vont aux adversaires qui n'ont pas fermé le numéro : le plus petit score gagne. |
-| **Cricket caché** | 7 cibles tirées au hasard (1 à 20 et bull), cachées : touche un numéro pour le découvrir. |
-| **Cut Throat caché** | Cibles cachées + points donnés aux adversaires. |
-| **Wildcard** | 6 numéros tirés entre 7 et 20 (+ bull) ; tant que personne ne les a marqués, ils changent à chaque manche. |
-| **No Score** | Pas de points : le premier qui ferme tout gagne. |
-| **Triple Only** | 20 à 15 sans bull, seuls les triples comptent (un triple ferme). |
-| **Mickey Mouse** | 20 à 12, puis Doubles, Triples et bull. Un double ou un triple inutile marque sur « D » ou « T ». |
-| **Cricket Shanghai** | 20 à 15 et bull, mais pour fermer un numéro il faut son simple, son double et son triple (bull : 25 et 50). Les lettres S · D · T s'allument au fur et à mesure. |
+| Variante | Règle | Aperçu |
+|---|---|---|
+| **Cricket** | 20 à 15 et bull. Un numéro fermé rapporte des points tant qu'un adversaire ne l'a pas fermé. Tout fermer avec le meilleur score pour gagner. | <img src="docs/screenshots/jeux/cr_standard.jpg" width="200"> |
+| **Cut Throat** | Les points vont aux adversaires qui n'ont pas fermé le numéro : le plus petit score gagne. | <img src="docs/screenshots/jeux/cr_cutThroat.jpg" width="200"> |
+| **Cricket caché** | 7 cibles tirées au hasard (1 à 20 et bull), cachées : touche un numéro pour le découvrir. | <img src="docs/screenshots/jeux/cr_hidden.jpg" width="200"> |
+| **Cut Throat caché** | Cibles cachées + points donnés aux adversaires. | <img src="docs/screenshots/jeux/cr_hiddenCutThroat.jpg" width="200"> |
+| **Wildcard** | 6 numéros tirés entre 7 et 20 (+ bull) ; tant que personne ne les a marqués, ils changent à chaque manche. | <img src="docs/screenshots/jeux/cr_wildcard.jpg" width="200"> |
+| **No Score** | Pas de points : le premier qui ferme tout gagne. | <img src="docs/screenshots/jeux/cr_noScore.jpg" width="200"> |
+| **Triple Only** | 20 à 15 sans bull, seuls les triples comptent (un triple ferme). | <img src="docs/screenshots/jeux/cr_tripleOnly.jpg" width="200"> |
+| **Mickey Mouse** | 20 à 12, puis Doubles, Triples et bull. Un double ou un triple inutile marque sur « D » ou « T ». | <img src="docs/screenshots/jeux/cr_mickeyMouse.jpg" width="200"> |
+| **Cricket Shanghai** | 20 à 15 et bull, mais pour fermer un numéro il faut son simple, son double et son triple (bull : 25 et 50). Les lettres S · D · T s'allument au fur et à mesure. | <img src="docs/screenshots/jeux/cr_shanghai.jpg" width="200"> |
 
 Deux vues au choix (bouton VUE) : **classique** façon GranBoard (numéros au centre, joueurs de chaque côté) ou **en lignes** (un joueur par ligne, idéale à beaucoup).
 
 ### Medley
 
 ![Medley](docs/screenshots/medley.jpg)
+
+<img src="docs/screenshots/jeux/match.jpg" width="400" alt="Medley en partie">
 
 Un match en plusieurs **legs** : 3, 5, 7, 9, 11 ou 13 legs, le premier à la majorité gagne. Le jeu de chaque leg se choisit : 301, 501, 701, 901 ou Cricket. Le joueur qui commence tourne à chaque leg. Les règles du 01 (début, fin, bull) valent pour tous les legs de 01.
 
@@ -100,26 +106,26 @@ Un match en plusieurs **legs** : 3, 5, 7, 9, 11 ou 13 legs, le premier à la maj
 
 À jouer seul ou à plusieurs. Le meilleur score de chaque jeu est gardé et classé.
 
-| Jeu | Règle |
-|---|---|
-| **Count Up** | Chaque fléchette rapporte sa valeur : le plus gros total gagne. 33 manches = défi des 99 fléchettes. |
-| **Target 20** | Vise le 20 : simple = 1 touche, double = 2, triple = 3. Le premier à l'objectif gagne. |
-| **Target Bull** | Vise le bull : 25 = 1 touche, 50 = 2. |
-| **Choix de cible** | Choisis ta cible (et changes-en avant ta 1re fléchette) ; simple = 1, double = 2, triple = 3. |
-| **Target Hat** | Hat trick : tes 3 fléchettes de la manche dans la cible choisie. |
-| **Target Horse** | White Horse : 3 triples sur 3 numéros différents du Cricket dans la même manche. |
-| **Half It** | Départ à 40. 9 manches (15, 16, doubles, 17, 18, triples, 19, 20, bull) ; aucune touche = score divisé par 2. |
-| **Delta Shoot** | Comme Half It sur 16 manches, jusqu'au double bull. |
-| **Rotation** | Le 1, puis le 2… jusqu'au 20, puis 3 bulls. Option doubles ou triples seulement. |
-| **Shoot Force** | 1 à 20 puis bull : chaque touche vaut sa valeur × ta série. 3 triples = +3 000, bull 10 000, double bull 100 000. |
-| **Oniren** | Une cible au hasard par manche : 2 simples + 1 double ou triple dessus. Manche ratée = une vie en moins (3 vies). |
-| **CR Count Up** | 20, 19… 15, bull, puis au choix : points = valeur × marques. |
-| **CR Multiple** | 20 à 15 puis bull, fléchettes ×1, ×2, ×3, manches bonus ; rien touché = pénalité. |
-| **Bob's 27** | Départ à 27, D1 à D20 puis double bull : + le double à chaque touche, - sa valeur si aucune. Options Hard et doubles pairs. |
-| **Finition 121** | Finis 121 en Double Out en 9 fléchettes : réussi = +1, raté = -1. Le premier à 125 gagne. |
-| **Spider** | Abats des araignées en ramenant leur nombre à 0 pile, avec bonus. 15 manches. |
-| **Pirates** | Bull seulement : un navire coule tous les 200 points, puis chance au trésor. 15 manches. |
-| **Contre la montre** | Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours, le meilleur temps gagne. |
+| Jeu | Règle | Aperçu |
+|---|---|---|
+| **Count Up** | Chaque fléchette rapporte sa valeur : le plus gros total gagne. 33 manches = défi des 99 fléchettes. | <img src="docs/screenshots/jeux/pr_countUp.jpg" width="200"> |
+| **Target 20** | Vise le 20 : simple = 1 touche, double = 2, triple = 3. Le premier à l'objectif gagne. | <img src="docs/screenshots/jeux/pr_target20.jpg" width="200"> |
+| **Target Bull** | Vise le bull : 25 = 1 touche, 50 = 2. | <img src="docs/screenshots/jeux/pr_targetBull.jpg" width="200"> |
+| **Choix de cible** | Choisis ta cible (et changes-en avant ta 1re fléchette) ; simple = 1, double = 2, triple = 3. | <img src="docs/screenshots/jeux/pr_targetChoice.jpg" width="200"> |
+| **Target Hat** | Hat trick : tes 3 fléchettes de la manche dans la cible choisie. | <img src="docs/screenshots/jeux/pr_targetHat.jpg" width="200"> |
+| **Target Horse** | White Horse : 3 triples sur 3 numéros différents du Cricket dans la même manche. | <img src="docs/screenshots/jeux/pr_targetHorse.jpg" width="200"> |
+| **Half It** | Départ à 40. 9 manches (15, 16, doubles, 17, 18, triples, 19, 20, bull) ; aucune touche = score divisé par 2. | <img src="docs/screenshots/jeux/pr_halfIt.jpg" width="200"> |
+| **Delta Shoot** | Comme Half It sur 16 manches, jusqu'au double bull. | <img src="docs/screenshots/jeux/pr_deltaShoot.jpg" width="200"> |
+| **Rotation** | Le 1, puis le 2… jusqu'au 20, puis 3 bulls. Option doubles ou triples seulement. | <img src="docs/screenshots/jeux/pr_rotation.jpg" width="200"> |
+| **Shoot Force** | 1 à 20 puis bull : chaque touche vaut sa valeur × ta série. 3 triples = +3 000, bull 10 000, double bull 100 000. | <img src="docs/screenshots/jeux/pr_shootForce.jpg" width="200"> |
+| **Oniren** | Une cible au hasard par manche : 2 simples + 1 double ou triple dessus. Manche ratée = une vie en moins (3 vies). | <img src="docs/screenshots/jeux/pr_oniren.jpg" width="200"> |
+| **CR Count Up** | 20, 19… 15, bull, puis au choix : points = valeur × marques. | <img src="docs/screenshots/jeux/pr_crCountUp.jpg" width="200"> |
+| **CR Multiple** | 20 à 15 puis bull, fléchettes ×1, ×2, ×3, manches bonus ; rien touché = pénalité. | <img src="docs/screenshots/jeux/pr_crMultiple.jpg" width="200"> |
+| **Bob's 27** | Départ à 27, D1 à D20 puis double bull : + le double à chaque touche, - sa valeur si aucune. Options Hard et doubles pairs. | <img src="docs/screenshots/jeux/pr_bobs27.jpg" width="200"> |
+| **Finition 121** | Finis 121 en Double Out en 9 fléchettes : réussi = +1, raté = -1. Le premier à 125 gagne. | <img src="docs/screenshots/jeux/pr_checkout121.jpg" width="200"> |
+| **Spider** | Abats des araignées en ramenant leur nombre à 0 pile, avec bonus. 15 manches. | <img src="docs/screenshots/jeux/pr_spider.jpg" width="200"> |
+| **Pirates** | Bull seulement : un navire coule tous les 200 points, puis chance au trésor. 15 manches. | <img src="docs/screenshots/jeux/pr_pirates.jpg" width="200"> |
+| **Contre la montre** | Finis ton 01 le plus vite possible : le chrono tourne pendant tes tours, le meilleur temps gagne. | <img src="docs/screenshots/jeux/pr_timeAttack.jpg" width="200"> |
 
 ### Party (36 jeux)
 
@@ -127,49 +133,49 @@ Un match en plusieurs **legs** : 3, 5, 7, 9, 11 ou 13 legs, le premier à la maj
 
 Des jeux de soirée, la plupart à plusieurs.
 
-| Jeu | Règle |
-|---|---|
-| **Fun Mission** | Une mission par manche (un triple, 60 points, le bull…). À 2 : mission réussie = une vie prise à l'adversaire. Seul : atteins 8. |
-| **All Fives** | Si le total de tes 3 fléchettes est un multiple de 5, tu marques total ÷ 5. Atteins l'objectif pile. |
-| **Beyond Top** | Fais plus que le joueur d'avant, sinon une vie en moins (6 vies). |
-| **Kick Down** | Course de 0 à 301 (ou 501) pile. Tomber sur le score d'un adversaire le renvoie à 0 ! Dépasser fait perdre des points. |
-| **Two Line** | Bingo 5 × 5 : prends des numéros, reprends ceux des autres, fais 2 lignes. |
-| **Shanghai** | Manche 1 = le 1, manche 2 = le 2… Simple + double + triple dans la manche = SHANGHAI, victoire immédiate. |
-| **Hyper Bull** | Tout l'intérieur de l'anneau des triples vaut 50, le bull 75, le centre 100. 8 manches. |
-| **Cache-cache** | 12 fenêtres cachent 6 animaux gentils et 1 méchant : ouvre-les en touchant leur numéro. |
-| **Killer** | Chacun son numéro : deviens KILLER sur le tien, puis retire des vies aux autres. Le dernier en vie gagne. |
-| **Treasure Hunt** | Chaque numéro cache un trésor ou un piège (crânes, grenade, voleurs). Manches à trésors doublés ou inversés. |
-| **Morpion** | Grille de numéros : 4 marques pour prendre une case, aligne tes cases. |
-| **Baseball** | 9 manches : manche 1 = le 1… Simple = 1 point, double = 2, triple = 3. |
-| **Golf** | Trou 1 = le 1… Ta meilleure fléchette compte : triple = 1 coup, double = 2, simple = 3, rien = 5. Le plus petit total gagne. |
-| **Scram** | Une équipe ferme les numéros pendant que l'autre marque sur ceux encore ouverts, puis on échange. |
-| **Football** | Touche le bull pour avoir le ballon, puis chaque double = un but. Le premier à 5 buts gagne. |
-| **Patate chaude** | Une bombe sur un numéro, avec une mèche : touche son numéro pour la passer. Si elle explose chez toi, une vie en moins. |
-| **Le Chat et la Souris** | À 2 : la souris fait le tour de la cible avec quelques cases d'avance, le chat doit la rattraper. |
-| **Paint** | Chaque fléchette peint sa zone à ta couleur (et la vole aux autres) ; touche une zone à toi pour la protéger. |
-| **Bowling** | 10 frames, 2 fléchettes pour faire tomber 10 quilles (T20 = strike), strikes et spares comme au bowling. 300 au maximum. |
-| **Cross** | Traverse la cible d'un bord à l'autre case après case (D11, grand 11, T11, petit 11, 25, bull, 25, petit 6, T6, grand 6, D6), horizontale, verticale ou au hasard. Le premier arrivé gagne ; en solo, bats ton record de fléchettes. |
-| **Grand Prix** | Course de voitures : ton numéro fait avancer ta voiture, le bull donne un turbo, le numéro d'un adversaire lui fait faire un tête-à-queue. |
+| Jeu | Règle | Aperçu |
+|---|---|---|
+| **Fun Mission** | Une mission par manche (un triple, 60 points, le bull…). À 2 : mission réussie = une vie prise à l'adversaire. Seul : atteins 8. | <img src="docs/screenshots/jeux/pr_funMission.jpg" width="200"> |
+| **All Fives** | Si le total de tes 3 fléchettes est un multiple de 5, tu marques total ÷ 5. Atteins l'objectif pile. | <img src="docs/screenshots/jeux/pr_allFives.jpg" width="200"> |
+| **Beyond Top** | Fais plus que le joueur d'avant, sinon une vie en moins (6 vies). | <img src="docs/screenshots/jeux/pr_beyondTop.jpg" width="200"> |
+| **Kick Down** | Course de 0 à 301 (ou 501) pile. Tomber sur le score d'un adversaire le renvoie à 0 ! Dépasser fait perdre des points. | <img src="docs/screenshots/jeux/pr_kickDown.jpg" width="200"> |
+| **Two Line** | Bingo 5 × 5 : prends des numéros, reprends ceux des autres, fais 2 lignes. | <img src="docs/screenshots/jeux/pr_twoLine.jpg" width="200"> |
+| **Shanghai** | Manche 1 = le 1, manche 2 = le 2… Simple + double + triple dans la manche = SHANGHAI, victoire immédiate. | <img src="docs/screenshots/jeux/pr_shanghai.jpg" width="200"> |
+| **Hyper Bull** | Tout l'intérieur de l'anneau des triples vaut 50, le bull 75, le centre 100. 8 manches. | <img src="docs/screenshots/jeux/pr_hyperBull.jpg" width="200"> |
+| **Cache-cache** | 12 fenêtres cachent 6 animaux gentils et 1 méchant : ouvre-les en touchant leur numéro. | <img src="docs/screenshots/jeux/pr_hideAndSeek.jpg" width="200"> |
+| **Killer** | Chacun son numéro : deviens KILLER sur le tien, puis retire des vies aux autres. Le dernier en vie gagne. | <img src="docs/screenshots/jeux/pr_killer.jpg" width="200"> |
+| **Treasure Hunt** | Chaque numéro cache un trésor ou un piège (crânes, grenade, voleurs). Manches à trésors doublés ou inversés. | <img src="docs/screenshots/jeux/pr_treasureHunt.jpg" width="200"> |
+| **Morpion** | Grille de numéros : 4 marques pour prendre une case, aligne tes cases. | <img src="docs/screenshots/jeux/pr_ticTacToe.jpg" width="200"> |
+| **Baseball** | 9 manches : manche 1 = le 1… Simple = 1 point, double = 2, triple = 3. | <img src="docs/screenshots/jeux/pr_baseball.jpg" width="200"> |
+| **Golf** | Trou 1 = le 1… Ta meilleure fléchette compte : triple = 1 coup, double = 2, simple = 3, rien = 5. Le plus petit total gagne. | <img src="docs/screenshots/jeux/pr_golf.jpg" width="200"> |
+| **Scram** | Une équipe ferme les numéros pendant que l'autre marque sur ceux encore ouverts, puis on échange. | <img src="docs/screenshots/jeux/pr_scram.jpg" width="200"> |
+| **Football** | Touche le bull pour avoir le ballon, puis chaque double = un but. Le premier à 5 buts gagne. | <img src="docs/screenshots/jeux/pr_football.jpg" width="200"> |
+| **Patate chaude** | Une bombe sur un numéro, avec une mèche : touche son numéro pour la passer. Si elle explose chez toi, une vie en moins. | <img src="docs/screenshots/jeux/pr_hotPotato.jpg" width="200"> |
+| **Le Chat et la Souris** | À 2 : la souris fait le tour de la cible avec quelques cases d'avance, le chat doit la rattraper. | <img src="docs/screenshots/jeux/pr_catMouse.jpg" width="200"> |
+| **Paint** | Chaque fléchette peint sa zone à ta couleur (et la vole aux autres) ; touche une zone à toi pour la protéger. | <img src="docs/screenshots/jeux/pr_paint.jpg" width="200"> |
+| **Bowling** | 10 frames, 2 fléchettes pour faire tomber 10 quilles (T20 = strike), strikes et spares comme au bowling. 300 au maximum. | <img src="docs/screenshots/jeux/pr_bowling.jpg" width="200"> |
+| **Cross** | Traverse la cible d'un bord à l'autre case après case (D11, grand 11, T11, petit 11, 25, bull, 25, petit 6, T6, grand 6, D6), horizontale, verticale ou au hasard. Le premier arrivé gagne ; en solo, bats ton record de fléchettes. | <img src="docs/screenshots/jeux/pr_cross.jpg" width="200"> |
+| **Grand Prix** | Course de voitures : ton numéro fait avancer ta voiture, le bull donne un turbo, le numéro d'un adversaire lui fait faire un tête-à-queue. | <img src="docs/screenshots/jeux/pr_grandPrix.jpg" width="200"> |
 
 Les jeux « arcade » ont chacun leur propre écran animé à la place de la cible (la cible reste en petit à côté) :
 
-| Jeu | Règle |
-|---|---|
-| **Tir à la corde** | Chaque point tire la corde vers ton camp (gauche ou droite, en équipes à plus de 2). Le premier camp à son but gagne. |
-| **Coffre-fort** | Un code de 10 à 50 par manche : descends-le à 0 pile en 3 fléchettes pour piller le coffre. En dessous : alarme. |
-| **Fight Club** | 3 numéros chacun : frappe ceux des adversaires, soigne-toi sur les tiens, le bull touche tout le monde. Dernier debout gagne. |
-| **Puissance 4** | Le numéro touché choisit la colonne (7-14-bull = 7e colonne) ; aligne 4 pions. |
-| **Serpents et échelles** | L'anneau fait avancer (bull 6 … double 1) ; échelles, serpents, case 100 pile. |
-| **Boules** | Le cochonnet au centre, 1 fléchette chacun son tour : la boule la plus près gagne la mène. |
-| **Conquérant** | Prends les numéros voisins de tes régions, casse les boucliers adverses, tiens le hub (bull) pour attaquer partout. |
-| **Test Match** | Le cricket (le sport) : au bâton, les points au-dessus de 40 sont des courses ; au lancer, le bull fait tomber les guichets. |
-| **Snooker** | Une rouge (1-15) puis une couleur (16 à bull), puis les couleurs dans l'ordre ; une faute donne des points à l'adversaire. |
-| **8 Ball Pool** | 7 billes (numéros) chacun : tu gardes la main tant que tu en empoches, puis la 8 au bull. |
-| **Poker Darts** | Chaque fléchette tire une carte (numéro = valeur, anneau = couleur, bull = joker) : 2 tours par donne pour faire la meilleure main de poker, le croupier distribue sur une vraie table de casino. |
-| **Casse-mur** | Un mur neuf et 3 boulets par tour : là où tu vises sur la cible, tu touches le mur. Plus l'anneau est fort, plus le trou est gros ; fer et TNT dès la manche 2. |
-| **Zombies** | Coopératif : abats chaque zombie en touchant sa cible exacte (T17, D8…) avant qu'il morde la base. |
-| **Tir aux canards** | Stand de fête foraine : 3 rangées de canards numérotés défilent ; simple = devant (10), double = milieu (20), triple = fond (30), canard d'or ×2, bull = tous les canards d'or. 3 canards dans le tour = carton plein. |
-| **Envahisseurs** | Coopératif : les envahisseurs descendent en 8 colonnes numérotées ; simple = le plus bas, double = les 2 plus bas, triple = laser sur toute la colonne, 25 = soucoupe, bull = bombe. Au sol : un bouclier en moins. |
+| Jeu | Règle | Aperçu |
+|---|---|---|
+| **Tir à la corde** | Chaque point tire la corde vers ton camp (gauche ou droite, en équipes à plus de 2). Le premier camp à son but gagne. | <img src="docs/screenshots/jeux/pr_tugOfWar.jpg" width="200"> |
+| **Coffre-fort** | Un code de 10 à 50 par manche : descends-le à 0 pile en 3 fléchettes pour piller le coffre. En dessous : alarme. | <img src="docs/screenshots/jeux/pr_vault.jpg" width="200"> |
+| **Fight Club** | 3 numéros chacun : frappe ceux des adversaires, soigne-toi sur les tiens, le bull touche tout le monde. Dernier debout gagne. | <img src="docs/screenshots/jeux/pr_fightClub.jpg" width="200"> |
+| **Puissance 4** | Le numéro touché choisit la colonne (7-14-bull = 7e colonne) ; aligne 4 pions. | <img src="docs/screenshots/jeux/pr_connect4.jpg" width="200"> |
+| **Serpents et échelles** | L'anneau fait avancer (bull 6 … double 1) ; échelles, serpents, case 100 pile. | <img src="docs/screenshots/jeux/pr_snakesLadders.jpg" width="200"> |
+| **Boules** | Le cochonnet au centre, 1 fléchette chacun son tour : la boule la plus près gagne la mène. | <img src="docs/screenshots/jeux/pr_bowls.jpg" width="200"> |
+| **Conquérant** | Prends les numéros voisins de tes régions, casse les boucliers adverses, tiens le hub (bull) pour attaquer partout. | <img src="docs/screenshots/jeux/pr_conqueror.jpg" width="200"> |
+| **Test Match** | Le cricket (le sport) : au bâton, les points au-dessus de 40 sont des courses ; au lancer, le bull fait tomber les guichets. | <img src="docs/screenshots/jeux/pr_testMatch.jpg" width="200"> |
+| **Snooker** | Une rouge (1-15) puis une couleur (16 à bull), puis les couleurs dans l'ordre ; une faute donne des points à l'adversaire. | <img src="docs/screenshots/jeux/pr_snooker.jpg" width="200"> |
+| **8 Ball Pool** | 7 billes (numéros) chacun : tu gardes la main tant que tu en empoches, puis la 8 au bull. | <img src="docs/screenshots/jeux/pr_pool.jpg" width="200"> |
+| **Poker Darts** | Chaque fléchette tire une carte (numéro = valeur, anneau = couleur, bull = joker) : 2 tours par donne pour faire la meilleure main de poker, le croupier distribue sur une vraie table de casino. | <img src="docs/screenshots/jeux/pr_pokerDarts.jpg" width="200"> |
+| **Casse-mur** | Un mur neuf et 3 boulets par tour : là où tu vises sur la cible, tu touches le mur. Plus l'anneau est fort, plus le trou est gros ; fer et TNT dès la manche 2. | <img src="docs/screenshots/jeux/pr_wallBreaker.jpg" width="200"> |
+| **Zombies** | Coopératif : abats chaque zombie en touchant sa cible exacte (T17, D8…) avant qu'il morde la base. | <img src="docs/screenshots/jeux/pr_zombies.jpg" width="200"> |
+| **Tir aux canards** | Stand de fête foraine : 3 rangées de canards numérotés défilent ; simple = devant (10), double = milieu (20), triple = fond (30), canard d'or ×2, bull = tous les canards d'or. 3 canards dans le tour = carton plein. | <img src="docs/screenshots/jeux/pr_duckShoot.jpg" width="200"> |
+| **Envahisseurs** | Coopératif : les envahisseurs descendent en 8 colonnes numérotées ; simple = le plus bas, double = les 2 plus bas, triple = laser sur toute la colonne, 25 = soucoupe, bull = bombe. Au sol : un bouclier en moins. | <img src="docs/screenshots/jeux/pr_invaders.jpg" width="200"> |
 
 **Poker Darts** : chaque fléchette tire une carte (numéro = valeur, de l'as au roi ; anneau = couleur : simple intérieur ♣, triple ♦, simple extérieur ♥, double ♠ ; 25 et bull = joker). Le 14 au 20 brûle la carte. Sur la cible, chaque case encore jouable porte son symbole, les cartes déjà tirées s'éteignent et l'as, le valet, la dame et le roi sont posés sur le 1, le 11, le 12 et le 13. Après 2 tours, abattage : jetons selon la main (paire 10 … quinte flush royale 150) et +50 à la meilleure main (départagée à la hauteur, puis aux cartes restantes). L'abattage reste affiché jusqu'à la fléchette suivante.
 
@@ -223,7 +229,7 @@ Chaque famille de jeux a son propre **thème** (arène pour le 01, ardoise pour 
 - **Comptes** : pseudo + code à 4 chiffres, gardés sur le téléphone, utilisables sur plusieurs téléphones. Le **profil principal** (★) est celui qui apparaît en ligne.
 - **Fiche d'un joueur**, en 3 onglets :
   - **STATS** : 01 (parties, victoires, moyenne, fléchettes, meilleure fin, meilleure manche, 100+, 180), Cricket (parties, victoires, MPR, meilleure manche), meilleurs scores d'entraînement, et le **rang détaillé** (anneaux 01 / général / Cricket, PPR / MPR sur 80 % et 100 % des parties, ce qu'il faut pour le rang suivant, courbe, historique complet des parties).
-  - **PERSONNALISER** : photo (galerie, appareil photo ou 16 avatars fléchettes), couleur (16, dont arc-en-ciel), son du tour (21 sons ou sa propre voix enregistrée), cible préférée, prononciation du pseudo par l'annonceur, profil principal, retirer du téléphone.
+  - **PERSONNALISER** : photo (galerie, appareil photo ou 30 avatars dessinés), couleur (16, dont arc-en-ciel), son du tour (21 sons ou sa propre voix enregistrée), cible préférée, prononciation du pseudo par l'annonceur, profil principal, retirer du téléphone.
   - **PARTIES** : les dernières parties.
 - **Rangs façon GranBoard** : de C à GM, avec une note sur 20 (« C 3,78 »), affichés à côté du nom dans tous les jeux.
 - **Ma page** (tuile de l'accueil, ou toucher un joueur dans les classements / En ligne : n'importe quel joueur) :
@@ -263,7 +269,7 @@ Installe le même APK sur l'Android TV, ou passe une tablette en « mode écran 
 
 - L'écran montre la partie en grand, les bandeaux, les vidéos, le joueur suivant (« ENSUITE ») et les fins conseillées.
 - Quand l'appli est quittée ou mise en arrière-plan sur le téléphone, l'écran revient à l'attente ; la partie revient au retour dans l'appli.
-- **Écran d'attente** : cible qui flotte, classements du serveur et dernières parties des joueurs du téléphone.
+- **Écran d'attente** : tous les jeux en 2 colonnes qui défilent vers le haut au milieu, classements du serveur et dernières parties des joueurs du téléphone.
 - **Plusieurs écrans** à la fois (TV + tablette…), reliés par le serveur et par le **Wi-Fi local**, même sans internet.
 - **Le son sort sur** le téléphone, un ou plusieurs écrans.
 - **Caméra sur un écran** : filmer la cible avec la tablette ou le téléphone et l'afficher sur la TV (coin ou plein écran).
@@ -275,7 +281,7 @@ Installe le même APK sur l'Android TV, ou passe une tablette en « mode écran 
 |---|---|
 | **Fonds illustrés partout** (plus de choix de thème depuis la v0.6.35) : chaque jeu a le sien (01, Cricket, Medley, Entraînement, Party, Bowling, Golf, Football, Chat et Souris, Paint, Contre la montre, Grand Prix), les menus aussi (accueil = grande salle de finale, Tournois, En ligne, Options, et un bar à fléchettes pour Joueurs / Classements / Stats / écran d'attente TV). Fonds animés (zoom lent), figés sur la TV en affichage allégé. | ![Thèmes](docs/screenshots/themes.jpg) |
 | **Habillage en verre** (v0.6.42) : panneaux, tuiles, bandeaux et boutons en verre transparent, le fond illustré passe au travers, avec un liseré blanc et un reflet clair ; la ligne choisie et le joueur en cours en verre teinté. Version sans flou, fluide aussi sur la TV. | ![Verre](docs/screenshots/verre.jpg) |
-| **9 cibles** : Réaliste, Classique, Pub en bois, Électro, Néon, Or noir, Glace, Sakura, Braise. Une cible générale, et une cible par joueur qui le suit sur tous les téléphones, la TV et en ligne. Animation du contour au choix (Options, ou Ma page › Personnaliser). | ![Cibles](docs/screenshots/cibles.jpg) |
+| **15 cibles** : Réaliste, Classique, Pub en bois, Électro, Néon, Or noir, Glace, Sakura, Braise, Océan, Toxique, Royal, Rubis, Émeraude, Rétro 70. Une cible générale, et une cible par joueur qui le suit sur tous les téléphones, la TV et en ligne. Animation du contour au choix (Options, ou Ma page › Personnaliser). | ![Cibles](docs/screenshots/cibles.jpg) |
 
 ## Son et annonceur
 
