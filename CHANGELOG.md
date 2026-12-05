@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.47
+
+- **Mosaïque des jeux sur tablette** : le nombre de rangées est choisi pour avoir les plus grandes tuiles qui tiennent dans l'écran (Cricket en 5 + 4 au lieu d'une seule rangée de petites tuiles, 01 en 3 + 2, Medley en 3 + 3 aussi grand que le Cricket). Téléphone inchangé, sauf le Medley qui tient maintenant sans défiler.
+
 ## v0.6.46
 
 - **Nouveau jeu Party : Nine Lives** : du 1 au 20 dans l'ordre, toute touche du bon numéro fait avancer (plusieurs numéros par volée possibles). Une volée sans avancer coûte une vie (3, 5 ou 9 vies au choix) ; à 0, éliminé. Le premier au bout du 20 gagne, ou le dernier en vie. Les numéros passés s'allument à la couleur du joueur sur la cible.

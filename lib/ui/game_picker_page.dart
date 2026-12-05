@@ -74,6 +74,10 @@ String _players(PracticeInfo i) => i.minPlayers == i.maxPlayers
     ? '${i.minPlayers} joueur${i.minPlayers > 1 ? 's' : ''}'
     : '${i.minPlayers}-${i.maxPlayers} joueurs';
 
+/// Taille des tuiles de la mosaïque : au plus [_maxTile] (tablette), et
+/// en dessous de [_minTile] on fait défiler plutôt que de tout rétrécir.
+const _maxTile = 250.0, _minTile = 110.0;
+
 class GamePickerPage extends StatelessWidget {
   /// x01, cricket, practice ou party.
   final String kind;
@@ -114,32 +118,50 @@ class GamePickerPage extends StatelessWidget {
                     final w = c.maxWidth - 2 * pad;
                     final h = c.maxHeight - 26;
                     final n = items.length;
-                    // Medley : tuiles de la taille de celles du Cricket
-                    final sizeN =
-                        kind == 'match' ? pickItems('cricket').length : n;
-                    // rangées équilibrées (8 jeux = 2 × 4, pas 7 + 1)
-                    final cols0 = ((w + gap) / (130 + gap)).ceil().clamp(1, 99);
-                    final rows = (sizeN / cols0).ceil().clamp(1, 99);
-                    final cols = (sizeN / rows).ceil();
-                    var tw = ((w - (cols - 1) * gap) / cols).clamp(0.0, 210.0);
-                    // tout tient en hauteur : tuiles aussi grandes que
-                    // possible, sinon on fait défiler
-                    final fitH = (h - (rows - 1) * gap) / rows * ar;
-                    if (fitH >= (w - (cols0 - 1) * gap) / cols0) {
-                      tw = tw.clamp(0.0, fitH);
+                    // Nombre de rangées qui donne les plus grandes tuiles
+                    // en tenant à la fois en largeur et en hauteur
+                    // (tablette : Cricket en 5 + 4, Medley en 3 + 3).
+                    (double, int) best(int count, double ratio) {
+                      var bw = 0.0, bc = count;
+                      for (var r = 1; r <= count; r++) {
+                        final cols = (count / r).ceil();
+                        if ((count / cols).ceil() != r) continue;
+                        final byW = (w - (cols - 1) * gap) / cols;
+                        final byH = (h - (r - 1) * gap) / r * ratio;
+                        final t = math.min(math.min(byW, byH), _maxTile);
+                        if (t > bw + .5) {
+                          bw = t;
+                          bc = cols;
+                        }
+                      }
+                      return (bw, bc);
                     }
-                    // Party : 5 par ligne au plus, même taille de tuile.
-                    // Lignes réparties (31 = 5,5,5,4,4,4,4 : jamais un
-                    // jeu tout seul en bas)
-                    // Party : 5 par ligne (5 dans la largeur) ; Medley :
-                    // 2 lignes de 3, tuiles du Cricket
-                    final perRow = kind == 'party'
-                        ? math.min(cols, 5)
-                        : kind == 'match'
-                            ? 3
-                            : cols;
-                    if (kind == 'party') {
+
+                    double tw;
+                    int perRow;
+                    if (kind == 'match') {
+                      // Medley : 2 lignes de 3, tuiles de la taille de
+                      // celles du Cricket
+                      // (sans dépasser 2 lignes dans la hauteur)
+                      tw = math.min(best(pickItems('cricket').length, 1.0).$1,
+                          (h - gap) / 2 * ar);
+                      perRow = 3;
+                    } else if (kind == 'party') {
+                      // Party : 5 par ligne, on fait défiler
                       tw = ((w - 4 * gap) / 5).clamp(0.0, 210.0);
+                      perRow = 5;
+                    } else {
+                      (tw, perRow) = best(n, ar);
+                      if (tw < _minTile) {
+                        // trop de jeux pour tout voir : tuiles de 130 px
+                        // et défilement
+                        final cols0 =
+                            ((w + gap) / (130 + gap)).ceil().clamp(1, 99);
+                        final rows = (n / cols0).ceil().clamp(1, 99);
+                        perRow = (n / rows).ceil();
+                        tw = ((w - (perRow - 1) * gap) / perRow)
+                            .clamp(0.0, 210.0);
+                      }
                     }
                     final nRows = (n / perRow).ceil();
                     final base = n ~/ nRows, extra = n % nRows;
