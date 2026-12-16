@@ -109,8 +109,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tn-tab-online')));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('COUPE DU VENDREDI'), findsOneWidget);
-    expect(find.text('INSCRIPTIONS 1/4'), findsOneWidget);
+    // liste à gauche + aperçu à droite
+    expect(find.text('COUPE DU VENDREDI'), findsNWidgets(2));
+    expect(find.text('INSCRIPTIONS'), findsOneWidget);
+    expect(find.textContaining('1/4 inscrits'), findsOneWidget);
+    expect(find.text('INSCRITS 1/4'), findsOneWidget);
 
     await tester.tap(find.byKey(ValueKey('tn-card-$id')));
     await tester.pump(const Duration(milliseconds: 400));
@@ -124,7 +127,7 @@ void main() {
       await TournamentApi.join(ps[2].token, id);
     });
     // Relecture : le bouton de lancement s'active
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Retour').last);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(ValueKey('tn-card-$id')));
     await tester.pump(const Duration(milliseconds: 400));
@@ -135,9 +138,11 @@ void main() {
     await tester.pump();
     await tester.runAsync(settle);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('DEMI-FINALES'), findsOneWidget);
+    // colonne du tableau + bandeau du match (demi-finale)
+    expect(find.text('DEMI-FINALES'), findsWidgets);
     expect(find.text('FINALE'), findsOneWidget);
     expect(find.text('EXEMPT'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tn-champion')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -161,14 +166,17 @@ void main() {
     await tester.runAsync(settle);
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('SOIRÉE À LA MAISON'), findsOneWidget);
+    expect(find.text('SOIRÉE À LA MAISON'), findsNWidgets(2));
     expect(find.text('TON PROCHAIN MATCH'), findsOneWidget);
-    expect(
-      find.textContaining('Foc contre Invité').evaluate().isNotEmpty ||
-          find.textContaining('Invité contre Foc').evaluate().isNotEmpty,
-      isTrue,
-    );
+    expect(find.textContaining('À TOI DE JOUER'), findsOneWidget);
+    final strip = find.ancestor(
+        of: find.byKey(const ValueKey('tn-next-match')),
+        matching: find.byType(Row));
+    expect(find.descendant(of: strip.first, matching: find.text('FOC')),
+        findsOneWidget);
     expect(find.text('TABLEAU'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tn-champion')), findsNothing,
+        reason: 'pas de case du vainqueur dans l\'aperçu');
     expect(find.byKey(const ValueKey('tn-new-local')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('tn-tab-online')));
@@ -238,7 +246,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tn-refresh')));
     await tester.runAsync(settle);
     await tester.pump();
-    expect(find.text('NOUVELLE COUPE'), findsOneWidget);
+    expect(find.text('NOUVELLE COUPE'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
@@ -347,8 +355,7 @@ void main() {
         game: game,
         random: math.Random(1),
         players: [
-          for (var i = 1; i <= 4; i++)
-            X01Player(id: 'guest-$i', name: 'J$i')
+          for (var i = 1; i <= 4; i++) X01Player(id: 'guest-$i', name: 'J$i')
         ]);
     final t = lt.view();
     final m0 = t.round(1)[0], m1 = t.round(1)[1];
@@ -390,7 +397,9 @@ void main() {
         MaterialApp(theme: Tv.theme(), home: LocalTournamentPage(uid: lt.uid)));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.runAsync(settle);
-    expect(find.text('FINALE'), findsOneWidget);
+    // colonne FINALE du tableau + le prochain match (2 joueurs : la finale)
+    expect(find.text('FINALE'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('tn-champion')), findsOneWidget);
     expect(tvScreen(), 'tournament', reason: 'tableau sur la TV');
     expect(find.textContaining('PROCHAIN MATCH'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('tn-play')));
@@ -419,6 +428,93 @@ void main() {
     expect(tvScreen(), 'tournament', reason: 'tableau entre 2 matchs');
     expect(lt.winner, isNotNull, reason: 'celui qui a commencé gagne');
     expect(find.textContaining('REMPORTE LE TOURNOI'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Championnat : classement, matchs, partie, phase finale',
+      (tester) async {
+    await phone(tester);
+    final quick = X01Game(
+        const X01Settings(startScore: 101, outRule: OutRule.open), const [
+      X01Player(id: '1', name: 'A'),
+      X01Player(id: '0', name: 'B', team: 1),
+    ]).toJson();
+    final lt = LocalTournament.create(
+        name: 'Championnat',
+        label: '101',
+        game: quick,
+        league: true,
+        finals: 2,
+        players: [
+          X01Player(id: ps[0].key, name: ps[0].name),
+          for (var i = 1; i <= 3; i++)
+            X01Player(id: 'guest-$i', name: 'Invité $i'),
+        ]);
+    await tester.runAsync(() => LocalTournamentStore.instance.add(lt));
+    final tv = TvClient(realtime: false);
+    addTearDown(tv.dispose);
+    await tester.runAsync(() async {
+      await tv.start();
+      await TvLink.instance.link(tv.code!);
+    });
+    Map? tvState() => server.tvRooms[tv.code]!['state'] as Map?;
+    await tester.pumpWidget(
+        MaterialApp(theme: Tv.theme(), home: LocalTournamentPage(uid: lt.uid)));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(settle);
+    expect(find.text('CLASSEMENT'), findsOneWidget);
+    for (var no = 1; no <= 4; no++) {
+      expect(find.byKey(ValueKey('league-row-$no')), findsOneWidget);
+    }
+    expect(find.text('JOURNÉE 1'), findsWidgets);
+    expect(find.textContaining(RegExp('0/6 matchs', caseSensitive: false)),
+        findsOneWidget);
+    expect(tvState()?['screen'], 'tournament');
+    expect((tvState()?['tournament'] as Map?)?['league'], isTrue,
+        reason: 'la TV reçoit le classement');
+
+    // 1er match joué sur la cible : 101 en 3 fléchettes
+    await tester.tap(find.byKey(const ValueKey('tn-play')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    for (final f in [
+      GranBoardDecoder.frameFor(20, Ring.triple)!,
+      GranBoardDecoder.frameFor(20, Ring.double)!,
+      GranBoardDecoder.frameFor(1, Ring.singleOuter)!,
+    ]) {
+      BoardService.instance.injectFrame(f.codeUnits);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.runAsync(settle);
+    }
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.text('TABLEAU'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(settle);
+    expect(find.textContaining(RegExp('1/6 matchs', caseSensitive: false)),
+        findsOneWidget);
+    expect(lt.standings().first.points, 2);
+
+    // le reste par forfait (fenêtre du match)
+    while (lt.view().inLeague && lt.view().nextMatch != null) {
+      final m = lt.view().nextMatch!;
+      await tester.ensureVisible(
+          find.byKey(ValueKey('league-match-${m.round}-${m.slot}')));
+      await tester
+          .tap(find.byKey(ValueKey('league-match-${m.round}-${m.slot}')));
+      await tester.pumpAndSettle();
+      await tester
+          .tap(find.text(lt.view().player(m.a)!.name.toUpperCase()).last);
+      await tester.pumpAndSettle();
+    }
+    expect(lt.finalsStarted, isTrue);
+    // phase finale : tableau (finale des 2 premiers), onglet CLASSEMENT
+    expect(find.byKey(const ValueKey('tn-champion')), findsOneWidget);
+    expect(find.byKey(const ValueKey('phase-league')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('phase-league')));
+    await tester.pump();
+    expect(find.textContaining(RegExp('6/6 matchs', caseSensitive: false)),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

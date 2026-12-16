@@ -4,6 +4,7 @@ import 'package:granboard_proto/board_service.dart';
 import 'package:granboard_proto/game/cricket.dart';
 import 'package:granboard_proto/game/practice.dart';
 import 'package:granboard_proto/players.dart';
+import 'package:granboard_proto/tournament.dart';
 import 'package:granboard_proto/ui/setup_page.dart';
 import 'package:granboard_proto/ui/setup_widgets.dart';
 import 'package:granboard_proto/ui/game_theme.dart';
@@ -163,6 +164,70 @@ void main() {
     await tester.pump();
     expect(find.text('JOUEURS (0)'), findsOneWidget);
     expect(find.byKey(const ValueKey('players-clear')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Joueurs : virtuel adaptatif (niveau qui suit les humains)',
+      (tester) async {
+    await open(tester, 'x01');
+    await tester.ensureVisible(find.byKey(const ValueKey('players-add')));
+    await tester.tap(find.byKey(const ValueKey('players-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('add-bot')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('add-bot')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('in-guest-bot1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('in-guest-bot2')), findsOneWidget);
+    expect(find.text('Virtuel 1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('add-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('JOUEURS (3)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tournoi à la maison : nom par défaut modifiable, lancement',
+      (tester) async {
+    tester.view.physicalSize = const Size(2160, 1080);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final name = 'Tournoi du ${two(now.day)}/${two(now.month)}';
+    expect(defaultTournamentName(now), name);
+    Map<String, dynamic>? result;
+    await tester.pumpWidget(MaterialApp(
+        theme: Tv.theme(),
+        home: Builder(
+            builder: (ctx) => TextButton(
+                onPressed: () async {
+                  result = await Navigator.push<Map<String, dynamic>>(
+                      ctx,
+                      MaterialPageRoute(
+                          builder: (_) => const SetupPage(tournament: true)));
+                },
+                child: const Text('go')))));
+    await tester.tap(find.text('go'));
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    final field =
+        tester.widget<TextField>(find.byKey(const ValueKey('tn-name')));
+    expect(field.controller!.text, name, reason: 'nom déjà rempli');
+    // 2 joueurs (Foc + un invité) puis LANCER sans toucher au nom
+    await tester.ensureVisible(find.byKey(const ValueKey('players-add')));
+    await tester.tap(find.byKey(const ValueKey('players-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('add-guest')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('add-done')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CRÉER LE TOURNOI (2)'));
+    await tester.pumpAndSettle();
+    expect(result?['name'], name);
     expect(tester.takeException(), isNull);
   });
 

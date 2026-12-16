@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../format.dart';
+import '../game/match.dart';
 import '../game/x01.dart';
 import '../media.dart';
 import '../online/online.dart';
@@ -12,6 +15,7 @@ import '../tv_link.dart';
 import '../game/darts_game.dart';
 import 'game_page.dart';
 import 'online_page.dart' show waitForAnswer;
+import 'remote.dart';
 import 'setup_page.dart';
 import 'setup_widgets.dart';
 import 'stats_page.dart' show openPlayerStats;
@@ -25,7 +29,10 @@ void _toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
 
 String _err(Object e) => e is ApiError ? e.message : 'Erreur : $e';
 
-/// Tuile « Tournois » : tournois ouverts, en cours, terminés ; création.
+/// Tuile « Tournois » (maquette « Liste + aperçu » choisie par foclabroc) :
+/// onglets À LA MAISON / EN LIGNE dans le bandeau, liste des tournois à
+/// gauche, tournoi choisi à droite (prochain match + JOUER, tableau).
+/// Toucher un tournoi le montre à droite ; le toucher de nouveau l'ouvre.
 class TournamentsPage extends StatefulWidget {
   const TournamentsPage({super.key});
 
@@ -37,6 +44,13 @@ class _TournamentsPageState extends State<TournamentsPage> {
   List<TnSummary>? _list;
   String? _error;
   bool _online = false;
+
+  /// Tournoi montré à droite (uid à la maison, id en ligne).
+  String? _selLocal;
+  int? _selOnline;
+
+  /// Tableaux des tournois en ligne déjà lus (aperçu).
+  final _details = <int, Tournament>{};
 
   PlayerProfile? get _me => OnlineService.instance.me;
   final _local = LocalTournamentStore.instance;
@@ -64,14 +78,20 @@ class _TournamentsPageState extends State<TournamentsPage> {
         for (final p in r['players'] as List)
           X01Player.fromJson(Map<String, dynamic>.from(p as Map))
       ],
+      league: r['league'] == true,
+      finals: (r['finals'] as num?)?.toInt() ?? 0,
     );
     await _local.add(t);
-    if (mounted) _openLocal(t.uid);
+    if (!mounted) return;
+    setState(() => _selLocal = t.uid);
+    _openLocal(t.uid);
   }
 
-  Future<void> _openLocal(String uid) async {
-    await Navigator.push(context,
-        MaterialPageRoute(builder: (_) => LocalTournamentPage(uid: uid)));
+  Future<void> _openLocal(String uid, {bool play = false}) async {
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => LocalTournamentPage(uid: uid, playNext: play)));
     if (mounted) setState(() {});
   }
 
@@ -86,14 +106,28 @@ class _TournamentsPageState extends State<TournamentsPage> {
           _error = null;
         });
       }
+      _loadDetail();
     } catch (e) {
       if (mounted) setState(() => _error = _err(e));
     }
   }
 
-  Future<void> _open(int id) async {
+  /// Lit le tableau du tournoi en ligne montré à droite.
+  Future<void> _loadDetail() async {
+    final s = _onlineSel;
+    if (s == null) return;
+    try {
+      final t = await TournamentApi.get(s.id);
+      MediaStore.instance.ensure(t.players.map((p) => p.key));
+      if (mounted) setState(() => _details[s.id] = t);
+    } catch (_) {}
+  }
+
+  Future<void> _open(int id, {bool play = false}) async {
     await Navigator.push(
-        context, MaterialPageRoute(builder: (_) => TournamentPage(id: id)));
+        context,
+        MaterialPageRoute(
+            builder: (_) => TournamentPage(id: id, playMine: play)));
     _load();
   }
 
@@ -119,10 +153,48 @@ class _TournamentsPageState extends State<TournamentsPage> {
           size: r['size'] as int,
           label: r['label'] as String,
           game: Map<String, dynamic>.from(r['game'] as Map));
-      if (mounted) _open(id);
+      if (!mounted) return;
+      setState(() => _selOnline = id);
+      _open(id);
     } catch (e) {
       if (mounted) _toast(context, _err(e));
     }
+  }
+
+  // ─── Sélection ───
+
+  /// Mon match à jouer dans un tournoi à la maison (profil principal).
+  TnMatch? _myLocal(Tournament t) {
+    final me = _me;
+    if (me == null) return null;
+    final p = t.players.where((p) => p.key == me.key);
+    return p.isEmpty ? null : t.myMatch(p.first.id);
+  }
+
+  /// Tournoi à la maison montré : celui touché, sinon celui où j'ai un
+  /// match, sinon le premier.
+  LocalTournament? get _localSel {
+    final l = _local.list;
+    if (l.isEmpty) return null;
+    for (final t in l) {
+      if (t.uid == _selLocal) return t;
+    }
+    for (final t in l) {
+      if (_myLocal(t.view()) != null) return t;
+    }
+    return l.first;
+  }
+
+  TnSummary? get _onlineSel {
+    final l = _list;
+    if (l == null || l.isEmpty) return null;
+    for (final t in l) {
+      if (t.id == _selOnline) return t;
+    }
+    for (final t in l) {
+      if (t.joined && t.status == 'running') return t;
+    }
+    return l.first;
   }
 
   @override
@@ -139,8 +211,11 @@ class _TournamentsPageState extends State<TournamentsPage> {
           children: [
             SetupBand(
               title: 'Tournois',
-              sub: 'Configuration',
+              sub: _online ? 'En ligne' : 'À la maison',
               actions: [
+                _tab('À LA MAISON', false, Icons.home),
+                const SizedBox(width: 6),
+                _tab('EN LIGNE', true, Icons.public),
                 if (_online && me != null)
                   IconButton(
                     key: const ValueKey('tn-refresh'),
@@ -151,40 +226,34 @@ class _TournamentsPageState extends State<TournamentsPage> {
               ],
             ),
             Expanded(
-                child: SidePad(
-              child: ListenableBuilder(
-                listenable: _local,
-                builder: (context, _) => Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                _tab('À LA MAISON', false, Icons.home),
-                                const SizedBox(width: 6),
-                                _tab('EN LIGNE', true, Icons.public),
-                              ],
-                            ),
-                          ),
-                          FilledButton.icon(
-                            key: ValueKey(_online ? 'tn-new' : 'tn-new-local'),
-                            onPressed: _online
-                                ? (me == null ? null : _create)
-                                : _createLocal,
-                            icon: const Icon(Icons.add, size: 19),
-                            label: const Text('CRÉER UN TOURNOI'),
-                          ),
-                        ],
-                      ),
+              child: SidePad(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                  child: ListenableBuilder(
+                    listenable: _local,
+                    builder: (context, _) => LayoutBuilder(
+                      builder: (context, c) {
+                        final listW = (c.maxWidth * .3).clamp(190.0, 300.0);
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                                width: listW,
+                                child:
+                                    _online ? _onlineList(me) : _localList()),
+                            const SizedBox(width: 8),
+                            Expanded(
+                                child: _online
+                                    ? _onlinePreview(me)
+                                    : _localPreview()),
+                          ],
+                        );
+                      },
                     ),
-                    Expanded(child: _online ? _onlineList(me) : _localList(me)),
-                  ],
+                  ),
                 ),
               ),
-            )),
+            ),
           ],
         ),
       ),
@@ -192,321 +261,573 @@ class _TournamentsPageState extends State<TournamentsPage> {
   }
 
   Widget _tab(String label, bool online, IconData icon) {
-    final selected = _online == online;
-    return Flexible(
-      child: TextButton.icon(
-        key: ValueKey(online ? 'tn-tab-online' : 'tn-tab-local'),
-        onPressed: () => setState(() => _online = online),
-        style: TextButton.styleFrom(
-          foregroundColor: selected ? Tv.gold : Tv.muted,
-          backgroundColor: selected ? Tv.panel2 : Colors.transparent,
-          side: BorderSide(color: selected ? Tv.gold : Tv.line),
-        ),
-        icon: Icon(icon, size: 17),
-        label: FittedBox(child: Text(label)),
+    final on = _online == online;
+    return TextButton.icon(
+      key: ValueKey(online ? 'tn-tab-online' : 'tn-tab-local'),
+      onPressed: () {
+        setState(() => _online = online);
+        if (online) _loadDetail();
+      },
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        foregroundColor: on ? Colors.black : Tv.text,
+        backgroundColor: on ? Tv.gold : Tv.panel2,
+        side: BorderSide(color: on ? Tv.gold : Tv.line),
       ),
+      icon: Icon(icon, size: 16),
+      label:
+          Text(label, style: Tv.title(14, color: on ? Colors.black : Tv.text)),
     );
   }
 
-  Widget _localList(PlayerProfile? me) {
-    LocalTournament? nextTournament;
-    TnMatch? next;
-    Tournament? bracket;
-    if (me != null) {
-      for (final local in _local.list) {
-        final t = local.view();
-        final players = t.players.where((p) => p.key == me.key);
-        if (players.isEmpty) continue;
-        final match = t.myMatch(players.first.id);
-        if (match != null) {
-          nextTournament = local;
-          bracket = t;
-          next = match;
-          break;
-        }
-      }
-    }
-    final selectedTournament = nextTournament;
-    final selectedBracket = bracket;
-    final selectedMatch = next;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+  /// Bouton CRÉER en tête de liste.
+  Widget _createButton() => SizedBox(
+        height: 40,
+        child: FilledButton.icon(
+          key: ValueKey(_online ? 'tn-new' : 'tn-new-local'),
+          onPressed: _online ? (_me == null ? null : _create) : _createLocal,
+          icon: const Icon(Icons.add, size: 19),
+          label: const FittedBox(child: Text('CRÉER UN TOURNOI')),
+        ),
+      );
+
+  // ─── À la maison ───
+
+  Widget _localList() {
+    final sel = _localSel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (selectedTournament != null &&
-            selectedBracket != null &&
-            selectedMatch != null)
-          _NextLocalMatch(
-            tournament: selectedBracket,
-            match: selectedMatch,
-            onTap: () => _openLocal(selectedTournament.uid),
+        _createButton(),
+        const SizedBox(height: 6),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              for (final lt in _local.list)
+                Builder(builder: (_) {
+                  final t = lt.view();
+                  return _ListItem(
+                    key: ValueKey('tn-local-${lt.uid}'),
+                    name: lt.name,
+                    sub: '${lt.label} · ${plural(lt.players.length, 'joueur')}'
+                        '${lt.isLeague ? ' · championnat' : ''}',
+                    status: lt.winner == null ? 'EN COURS' : 'TERMINÉ',
+                    statusColor: lt.winner == null ? Tv.gold : Tv.green,
+                    mine: _myLocal(t) != null,
+                    selected: lt == sel,
+                    onTap: () => lt == sel
+                        ? _openLocal(lt.uid)
+                        : setState(() => _selLocal = lt.uid),
+                  );
+                }),
+            ],
           ),
-        if (_local.list.isEmpty)
-          _empty('Aucun tournoi à la maison pour l’instant.\nCrée le premier !')
-        else
-          _cards([
-            for (final lt in _local.list)
-              _TournamentCard.local(lt, onTap: () => _openLocal(lt.uid)),
-          ]),
+        ),
       ],
     );
   }
 
-  Widget _empty(String message) => Padding(
-        padding: const EdgeInsets.all(28),
+  Widget _localPreview() {
+    final lt = _localSel;
+    if (lt == null) {
+      return _emptyPanel('Aucun tournoi à la maison pour l’instant.\n'
+          'Crée le premier : il suffit de choisir le jeu et les joueurs.');
+    }
+    final t = lt.view();
+    final mine = _myLocal(t);
+    final next = mine ?? t.nextMatch;
+    return _Preview(
+      t: t,
+      sub: '${t.label} · ${plural(t.players.length, 'joueur')}'
+          '${lt.isLeague ? ' · championnat' : ''}',
+      body: t.inLeague ? _LeagueTable(t: t) : null,
+      strip: _MatchStrip(
+        t: t,
+        match: next,
+        label: mine != null ? 'TON PROCHAIN MATCH' : 'PROCHAIN MATCH',
+        playKey: mine != null ? 'tn-next-match' : 'tn-preview-play',
+        onPlay: next == null ? null : () => _openLocal(lt.uid, play: true),
+      ),
+      onOpen: () => _openLocal(lt.uid),
+    );
+  }
+
+  // ─── En ligne ───
+
+  Widget _onlineList(PlayerProfile? me) {
+    if (me == null) return _createButton();
+    final l = _list;
+    final sel = _onlineSel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _createButton(),
+        const SizedBox(height: 6),
+        if (_error != null && l != null)
+          Text(_error!, style: Tv.label(12, color: Tv.red)),
+        Expanded(
+          child: l == null
+              ? const SizedBox()
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (final t in l)
+                        _ListItem(
+                          key: ValueKey('tn-card-${t.id}'),
+                          name: t.name,
+                          sub: [
+                            t.label,
+                            if (t.status == 'open')
+                              '${t.count}/${t.size} inscrits'
+                            else
+                              '${t.size} places',
+                            if (t.owner != null) 'par ${t.owner!.name}',
+                          ].join(' · '),
+                          status: switch (t.status) {
+                            'open' => 'INSCRIPTIONS',
+                            'running' => 'EN COURS',
+                            _ => 'TERMINÉ',
+                          },
+                          statusColor: switch (t.status) {
+                            'open' => Tv.ice,
+                            'running' => Tv.gold,
+                            _ => Tv.green,
+                          },
+                          mine: t.joined && t.status != 'done',
+                          mineText: t.status == 'open' ? 'INSCRIT' : null,
+                          selected: t == sel,
+                          onTap: () {
+                            if (t == sel) {
+                              _open(t.id);
+                            } else {
+                              setState(() => _selOnline = t.id);
+                              _loadDetail();
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _onlinePreview(PlayerProfile? me) {
+    if (me == null) {
+      return _emptyPanel(
+          'Crée ton profil (Joueurs) pour jouer les tournois en ligne.');
+    }
+    final l = _list;
+    if (l == null) {
+      return GlassBox(
+        radius: 12,
+        shadow: false,
         child: Center(
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: Tv.title(18, color: Tv.text),
+          child: _error == null
+              ? const CircularProgressIndicator()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!, style: Tv.title(16, color: Tv.red)),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: _load,
+                      child: const Text('RÉESSAYER'),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    }
+    final s = _onlineSel;
+    if (s == null) {
+      return _emptyPanel('Aucun tournoi pour l\'instant : crée le premier !\n'
+          'Les autres joueurs le trouveront ici pour s\'inscrire.');
+    }
+    final t = _details[s.id];
+    if (t == null) {
+      return const GlassBox(
+          radius: 12,
+          shadow: false,
+          child: Center(child: CircularProgressIndicator()));
+    }
+    final mine = t.myMatch(me.id);
+    final sub = '${t.label} · ${t.size} places'
+        '${s.owner != null ? ' · par ${s.owner!.name}' : ''}';
+    if (t.open) {
+      return _Preview(
+        t: t,
+        sub: sub,
+        onOpen: () => _open(t.id),
+        body: _Registered(t: t),
+      );
+    }
+    return _Preview(
+      t: t,
+      sub: sub,
+      strip: _MatchStrip(
+        t: t,
+        match: mine ?? t.nextMatch,
+        label: mine != null ? 'TON MATCH' : 'PROCHAIN MATCH',
+        playKey: 'tn-preview-play',
+        onPlay: mine == null ? null : () => _open(t.id, play: true),
+      ),
+      onOpen: () => _open(t.id),
+    );
+  }
+
+  Widget _emptyPanel(String message) => GlassBox(
+        radius: 12,
+        shadow: false,
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.emoji_events_outlined, size: 44, color: Tv.gold),
+              const SizedBox(height: 10),
+              Text(message,
+                  textAlign: TextAlign.center,
+                  style: Tv.title(18, color: Tv.text)),
+            ],
           ),
         ),
       );
-
-  Widget _cards(List<Widget> cards) => LayoutBuilder(
-        builder: (context, c) {
-          final cols = c.maxWidth > 700 ? 2 : 1;
-          const gap = 10.0;
-          final width = (c.maxWidth - gap * (cols - 1)) / cols;
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final card in cards) SizedBox(width: width, child: card),
-            ],
-          );
-        },
-      );
-
-  Widget _onlineList(PlayerProfile? me) {
-    return me == null
-        ? Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'Crée ton profil (Joueurs) pour jouer les tournois en ligne.',
-                textAlign: TextAlign.center,
-                style: Tv.title(18, color: Tv.text),
-              ),
-            ),
-          )
-        : _list == null
-            ? Center(
-                child: _error == null
-                    ? const CircularProgressIndicator()
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, style: Tv.title(16, color: Tv.red)),
-                          const SizedBox(height: 8),
-                          OutlinedButton(
-                            onPressed: _load,
-                            child: const Text('RÉESSAYER'),
-                          ),
-                        ],
-                      ),
-              )
-            : RefreshIndicator(
-                onRefresh: _load,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-                  children: [
-                    if (_error != null)
-                      Text(_error!, style: Tv.title(16, color: Tv.red)),
-                    if (_list!.isEmpty)
-                      _empty(
-                          'Aucun tournoi pour l\'instant :\ncrée le premier !')
-                    else
-                      _cards([
-                        for (final t in _list!)
-                          _TournamentCard.online(t, onTap: () => _open(t.id)),
-                      ]),
-                  ],
-                ),
-              );
-  }
 }
 
-class _NextLocalMatch extends StatelessWidget {
-  final Tournament tournament;
-  final TnMatch match;
+/// Ligne de la liste des tournois (à gauche).
+class _ListItem extends StatelessWidget {
+  final String name, sub, status;
+  final Color statusColor;
+  final bool mine, selected;
+  final String? mineText;
   final VoidCallback onTap;
-  const _NextLocalMatch({
-    required this.tournament,
-    required this.match,
-    required this.onTap,
-  });
+  const _ListItem(
+      {super.key,
+      required this.name,
+      required this.sub,
+      required this.status,
+      required this.statusColor,
+      required this.mine,
+      required this.selected,
+      required this.onTap,
+      this.mineText});
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          color: Tv.panel2,
-          borderRadius: BorderRadius.circular(12),
-          child: ListTile(
-            key: const ValueKey('tn-next-match'),
-            onTap: onTap,
-            leading: Icon(Icons.sports_martial_arts, color: Tv.gold),
-            title:
-                Text('TON PROCHAIN MATCH', style: Tv.title(15, color: Tv.gold)),
-            subtitle: Text(
-              '${tournament.name} · ${tournament.roundName(match.round)} · '
-              '${tournament.player(match.a)!.name} contre ${tournament.player(match.b)!.name}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Tv.title(16, color: Tv.text),
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Tappable(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+            decoration: Glass.deco(r: 10, shadow: false).copyWith(
+                gradient: selected
+                    ? LinearGradient(colors: [
+                        Tv.gold.withValues(alpha: .32),
+                        Tv.panel.withValues(alpha: .75),
+                      ])
+                    : null,
+                border: Border.all(
+                    color: selected ? Tv.gold : Tv.line,
+                    width: selected ? 1.6 : 1)),
+            foregroundDecoration: Glass.sheen(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(name.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Tv.title(16)),
+                    ),
+                    const SizedBox(width: 4),
+                    _StatusChip(status, statusColor),
+                  ],
+                ),
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: sub),
+                    if (mine)
+                      TextSpan(
+                          text: ' · ${mineText ?? 'À TOI DE JOUER'}',
+                          style: Tv.label(11, color: Tv.goldLight)),
+                  ]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Tv.label(11, color: Tv.muted),
+                ),
+              ],
             ),
-            trailing: const Icon(Icons.chevron_right),
           ),
         ),
       );
 }
 
-class _TournamentCard extends StatelessWidget {
-  final TnSummary? online;
-  final LocalTournament? local;
-  final VoidCallback onTap;
-  const _TournamentCard.online(TnSummary t, {required this.onTap})
-      : online = t,
-        local = null;
-  const _TournamentCard.local(LocalTournament t, {required this.onTap})
-      : local = t,
-        online = null;
+class _StatusChip extends StatelessWidget {
+  final String text;
+  final Color color;
+  const _StatusChip(this.text, this.color);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: color),
+        ),
+        child: Text(text, style: Tv.title(11, color: color)),
+      );
+}
+
+/// Panneau de droite : nom, prochain match, tableau (ou inscrits).
+/// Toucher le tableau ou OUVRIR ouvre la page du tournoi.
+class _Preview extends StatelessWidget {
+  final Tournament t;
+  final String sub;
+  final Widget? strip;
+  final Widget? body;
+  final VoidCallback onOpen;
+  const _Preview(
+      {required this.t,
+      required this.sub,
+      required this.onOpen,
+      this.strip,
+      this.body});
+
+  @override
+  Widget build(BuildContext context) => GlassBox(
+        key: const ValueKey('tn-preview'),
+        radius: 12,
+        shadow: false,
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Text(t.name.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Tv.title(20)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Tv.label(12, color: Tv.muted)),
+                ),
+                TextButton.icon(
+                  key: const ValueKey('tn-open'),
+                  onPressed: onOpen,
+                  style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: Tv.text),
+                  icon: const Icon(Icons.account_tree_outlined, size: 17),
+                  label: Text('TABLEAU', style: Tv.title(14)),
+                ),
+              ],
+            ),
+            if (strip != null) ...[strip!, const SizedBox(height: 6)],
+            Expanded(
+              child: body ??
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onOpen,
+                    child: _Bracket(t: t, me: null, fit: true, compact: true),
+                  ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Inscrits d'un tournoi en ligne ouvert (aperçu).
+class _Registered extends StatelessWidget {
+  final Tournament t;
+  const _Registered({required this.t});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('INSCRITS ${t.players.length}/${t.size}',
+              style: Tv.title(14, color: Tv.gold)),
+          const SizedBox(height: 6),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final p in t.players)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(4, 3, 10, 3),
+                      decoration: Glass.deco(r: 8, shadow: false),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PlayerAvatar(
+                              id: p.key,
+                              name: p.name,
+                              color: p.color,
+                              size: 24),
+                          const SizedBox(width: 6),
+                          Text(p.name.toUpperCase(), style: Tv.title(15)),
+                        ],
+                      ),
+                    ),
+                  for (var i = t.players.length; i < t.size; i++)
+                    Container(
+                      width: 92,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Tv.line),
+                      ),
+                      child: Text('PLACE LIBRE', style: Tv.label(10)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+}
+
+/// Bandeau « prochain match » : A VS B + JOUER ; vainqueur à la fin.
+class _MatchStrip extends StatelessWidget {
+  final Tournament t;
+  final TnMatch? match;
+  final String label;
+  final String playKey;
+  final VoidCallback? onPlay;
+  final bool big;
+  const _MatchStrip(
+      {required this.t,
+      required this.match,
+      required this.label,
+      required this.playKey,
+      this.onPlay,
+      this.big = false});
 
   @override
   Widget build(BuildContext context) {
-    final t = online;
-    final lt = local;
-    final (status, color) =
-        switch (t?.status ?? (lt!.winner == null ? 'running' : 'done')) {
-      'open' => ('INSCRIPTIONS ${t!.count}/${t.size}', Tv.green),
-      'running' => ('EN COURS', Tv.gold),
-      _ => ('TERMINÉ', Tv.muted),
-    };
-    final bracket = lt?.view();
-    final matches = bracket?.round(1).take(2).toList() ?? [];
-    return InkWell(
-      key: ValueKey(t != null ? 'tn-card-${t.id}' : 'tn-local-${lt!.uid}'),
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: Glass.deco(r: 12, shadow: false).copyWith(
-            border: Border.all(color: t?.joined == true ? Tv.gold : Tv.line)),
-        foregroundDecoration: Glass.sheen(12),
+    final champion = t.player(t.winner);
+    final m = match;
+    final h = big ? 50.0 : 42.0;
+    Widget who(TnPlayer? p, {bool right = false}) {
+      final av = p == null
+          ? const SizedBox()
+          : PlayerAvatar(id: p.key, name: p.name, color: p.color, size: h - 16);
+      final name = Flexible(
+        child: Text(p?.name.toUpperCase() ?? 'À VENIR',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Tv.title(big ? 20 : 17)),
+      );
+      return Flexible(
         child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    (t?.name ?? lt!.name).toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Tv.title(21),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      (t?.label ?? lt!.label).toUpperCase(),
-                      if (t != null)
-                        '${t.size} PLACES'
-                      else
-                        '${lt!.players.length} JOUEURS',
-                      if (t != null && t.owner != null)
-                        'PAR ${t.owner!.name.toUpperCase()}',
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Tv.label(11),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: color),
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              status,
-                              style: Tv.title(13, color: color),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (t?.joined == true) ...[
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            'INSCRIT',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Tv.title(13, color: Tv.gold),
-                          ),
-                        ),
-                      ],
-                      if (t?.winner != null || lt?.winner != null) ...[
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            '🏆 ${(t?.winner?.name ?? lt!.playerNo(lt.winner!).name).toUpperCase()}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Tv.title(14, color: Tv.goldLight),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 100,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('TABLEAU', style: Tv.label(10)),
-                  const SizedBox(height: 4),
-                  if (bracket == null)
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.account_tree_outlined,
-                          size: 22,
-                          color: Tv.gold,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(child: Text('VOIR', style: Tv.label(10))),
-                      ],
-                    )
-                  else
-                    for (final m in matches)
-                      Text(
-                        '${bracket.player(m.a)?.name ?? 'À venir'}'
-                        ' / ${m.bye ? 'Exempt' : bracket.player(m.b)?.name ?? 'À venir'}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Tv.label(10),
-                      ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, size: 18),
-          ],
+          mainAxisSize: MainAxisSize.min,
+          children: right
+              ? [name, const SizedBox(width: 6), av]
+              : [av, const SizedBox(width: 6), name],
         ),
+      );
+    }
+
+    final List<Widget> content;
+    if (champion != null) {
+      content = [
+        Icon(Icons.emoji_events, size: h * .6, color: Tv.goldLight),
+        const SizedBox(width: 8),
+        PlayerAvatar(
+            id: champion.key,
+            name: champion.name,
+            color: champion.color,
+            size: h - 14),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('${champion.name.toUpperCase()} REMPORTE LE TOURNOI',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Tv.title(big ? 20 : 17, color: Tv.goldLight)),
+        ),
+      ];
+    } else if (m == null) {
+      content = [
+        Expanded(
+            child: Text('EN ATTENTE DES AUTRES MATCHS',
+                style: Tv.title(15, color: Tv.muted))),
+      ];
+    } else {
+      content = [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: big ? 170 : 110),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: Tv.label(11, color: Tv.goldLight)),
+                Text(t.roundName(m.round).toUpperCase(),
+                    style: Tv.title(13, color: Tv.text)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Row(
+            children: [
+              who(t.player(m.a)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text('VS', style: Tv.title(14, color: Tv.goldLight)),
+              ),
+              who(t.player(m.b), right: true),
+            ],
+          ),
+        ),
+        if (onPlay != null) ...[
+          const SizedBox(width: 8),
+          FilledButton.icon(
+            key: ValueKey(playKey),
+            onPressed: onPlay,
+            style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 14)),
+            icon: const Icon(Icons.play_arrow),
+            label: Text('JOUER', style: Tv.title(17, color: Colors.black)),
+          ),
+        ],
+      ];
+    }
+    return Container(
+      height: h,
+      padding: const EdgeInsets.fromLTRB(10, 0, 6, 0),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Tv.gold),
+        gradient: LinearGradient(colors: [
+          Tv.gold.withValues(alpha: .28),
+          Tv.panel.withValues(alpha: .7),
+        ]),
       ),
+      child: Row(children: content),
     );
   }
 }
@@ -514,7 +835,10 @@ class _TournamentCard extends StatelessWidget {
 /// Un tournoi : inscriptions, puis tableau ; mon match à jouer en haut.
 class TournamentPage extends StatefulWidget {
   final int id;
-  const TournamentPage({super.key, required this.id});
+
+  /// Lancer tout de suite mon match (JOUER depuis la liste).
+  final bool playMine;
+  const TournamentPage({super.key, required this.id, this.playMine = false});
 
   /// Relecture du tournoi (faux en test : pas de minuterie).
   static bool poll = true;
@@ -563,10 +887,18 @@ class _TournamentPageState extends State<TournamentPage> {
           _error = null;
         });
       }
+      final me = _myId;
+      if (widget.playMine && !_autoPlayed && me != null && mounted) {
+        _autoPlayed = true;
+        final m = t.myMatch(me);
+        if (m != null) _play(m);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = _err(e));
     }
   }
+
+  bool _autoPlayed = false;
 
   Future<void> _run(Future<void> Function(String token) f) async {
     final me = _me;
@@ -677,30 +1009,19 @@ class _TournamentPageState extends State<TournamentPage> {
   Widget _menuBuild(BuildContext context) {
     final t = _t;
     final owner = t != null && t.owner == _myId;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 46,
-        title: Text(t == null ? 'TOURNOI' : t.name.toUpperCase(),
-            overflow: TextOverflow.ellipsis),
-        actions: [
-          if (t != null)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text('${t.label.toUpperCase()} · ${t.size} PLACES',
-                    style: Tv.label(12, color: Tv.text)),
-              ),
-            ),
-          if (owner)
-            IconButton(
-              tooltip: 'Supprimer le tournoi',
-              onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-          const HomeButton(),
-        ],
-      ),
-      body: t == null
+    return _TournamentScaffold(
+      title: t?.name ?? 'Tournoi',
+      sub: t == null ? '' : '${t.label} · ${t.size} places · en ligne',
+      dim: t != null && !t.open,
+      actions: [
+        if (owner)
+          IconButton(
+            tooltip: 'Supprimer le tournoi',
+            onPressed: _delete,
+            icon: const Icon(Icons.delete_outline),
+          ),
+      ],
+      child: t == null
           ? Center(
               child: _error == null
                   ? const CircularProgressIndicator()
@@ -855,66 +1176,70 @@ class _TournamentPageState extends State<TournamentPage> {
   Widget _bracketView(Tournament t, bool owner) {
     final me = _myId;
     final mine = me == null ? null : t.myMatch(me);
-    final champion = t.player(t.winner);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (champion != null)
-          _Banner(
-            color: Tv.gold,
-            child: Row(
-              children: [
-                const Text('🏆', style: TextStyle(fontSize: 26)),
-                const SizedBox(width: 10),
-                PlayerAvatar(
-                    id: champion.key,
-                    name: champion.name,
-                    color: champion.color,
-                    size: 34),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                      '${champion.name.toUpperCase()} REMPORTE LE TOURNOI',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Tv.title(20, color: Tv.goldLight)),
-                ),
-              ],
-            ),
-          )
-        else if (mine != null)
-          _Banner(
-            color: Tv.green,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                      'TON MATCH (${t.roundName(mine.round)}) CONTRE '
-                      '${(t.player(mine.a == me ? mine.b : mine.a)?.name ?? '?').toUpperCase()}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Tv.title(18)),
-                ),
-                const SizedBox(width: 10),
-                FilledButton.icon(
-                  key: const ValueKey('tn-play'),
-                  onPressed: _busy ? null : () => _play(mine),
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('JOUER'),
-                ),
-              ],
-            ),
-          ),
         Expanded(
-          child: _Bracket(
-            t: t,
-            me: me,
-            onMatch: owner ? _declare : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+            child: _Bracket(
+              t: t,
+              me: me,
+              onMatch: owner ? _declare : null,
+            ),
           ),
+        ),
+        _MatchStrip(
+          t: t,
+          match: mine ?? t.nextMatch,
+          label: mine != null ? 'TON MATCH' : 'PROCHAIN MATCH',
+          playKey: 'tn-play',
+          big: true,
+          onPlay: mine == null || _busy ? null : () => _play(mine),
         ),
       ],
     );
   }
+}
+
+/// Page d'un tournoi : bandeau (retour, accueil, nom), fond assombri pour
+/// bien lire le tableau, contenu avec les marges de l'encoche.
+class _TournamentScaffold extends StatelessWidget {
+  final String title, sub;
+  final List<Widget> actions;
+  final bool dim;
+  final Widget child;
+  const _TournamentScaffold(
+      {required this.title,
+      required this.sub,
+      required this.child,
+      this.actions = const [],
+      this.dim = true});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Container(
+          color: Colors.black.withValues(alpha: dim ? .62 : .3),
+          child: SafeArea(
+            left: false,
+            right: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SetupBand(title: title, sub: sub, actions: actions),
+                Expanded(
+                  child: SidePad(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                      child: child,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class _Banner extends StatelessWidget {
@@ -935,114 +1260,182 @@ class _Banner extends StatelessWidget {
       );
 }
 
-/// Tableau : une colonne par tour, traits entre les matchs. Défile dans les
-/// 2 sens si besoin (16 joueurs).
+/// Tableau « arbre ajusté » (maquette choisie par foclabroc) : une colonne
+/// par tour + la case du vainqueur au bout, le tout calculé pour tenir dans
+/// la place donnée (cases plus petites à 16 joueurs). Trop serré sur un
+/// téléphone (cases < 34 px) : défilement vertical ; [fit] (TV, aperçu) :
+/// on dessine plus grand puis on réduit le tout.
 class _Bracket extends StatelessWidget {
   final Tournament t;
   final int? me;
   final void Function(TnMatch)? onMatch;
 
-  /// Tout faire tenir à l'écran (TV : pas de défilement possible).
+  /// Tout faire tenir (TV, aperçu de la liste) : jamais de défilement.
   final bool fit;
-  const _Bracket(
-      {required this.t, required this.me, this.onMatch, this.fit = false});
 
-  static const cardW = 176.0, cardH = 62.0, gapX = 34.0, headH = 26.0;
+  /// Aperçu : sans la case du vainqueur.
+  final bool compact;
+
+  /// Match mis en avant (prochain match à la maison).
+  final TnMatch? highlight;
+  const _Bracket(
+      {required this.t,
+      required this.me,
+      this.onMatch,
+      this.fit = false,
+      this.compact = false,
+      this.highlight});
+
+  /// Hauteur minimale d'une case (plus petite à 16 joueurs pour que tout
+  /// tienne sur un téléphone).
+  static double minCard(int first) => first >= 8 ? 26 : 34;
 
   @override
   Widget build(BuildContext context) {
     final first = t.round(1).length;
+    final cols = t.rounds + (compact ? 0 : 1);
     return LayoutBuilder(builder: (context, c) {
-      // Hauteur d'une case du 1er tour : remplit l'écran si possible
-      final unit = ((c.maxHeight - headH - 16) / first).clamp(cardH + 8, 140.0);
-      final h = headH + unit * first + 8;
-      final w = t.rounds * (cardW + gapX) + 12;
+      var w = c.maxWidth, h = c.maxHeight;
+      const headH = 20.0;
+      // hauteur minimale pour des cases lisibles
+      final minH = minCard(first);
+      final gapY = first >= 8 ? 4.0 : 8.0;
+      final needH = headH + first * (minH + gapY);
+      var scroll = false;
+      if (h < needH) {
+        if (fit) {
+          // on dessine dans une boîte plus grande, réduite ensuite
+          w = w * needH / h;
+          h = needH;
+        } else {
+          scroll = true;
+          h = needH;
+        }
+      }
+      final gapX = (w * .045).clamp(16.0, 44.0);
+      final cardW = ((w - (cols - 1) * gapX) / cols).clamp(80.0, 260.0);
+      final unit = (h - headH) / first;
+      final cardH = (unit - gapY).clamp(minH, 84.0);
+      final totalW = cols * cardW + (cols - 1) * gapX;
+      final g = _Geo(cardW, cardH, gapX, headH, unit);
       final box = SizedBox(
-        width: w,
+        width: totalW,
         height: h,
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: CustomPaint(
-                painter: _LinesPainter(t, unit),
-              ),
+              child: CustomPaint(painter: _LinesPainter(t, g, !compact)),
             ),
             for (var r = 1; r <= t.rounds; r++) ...[
               Positioned(
-                left: (r - 1) * (cardW + gapX),
+                left: g.x(r),
                 top: 0,
                 width: cardW,
                 height: headH,
                 child: Center(
-                  child:
-                      Text(t.roundName(r), style: Tv.title(14, color: Tv.gold)),
+                  child: FittedBox(
+                    child: Text(t.roundName(r).toUpperCase(),
+                        style: Tv.title(13, color: Tv.goldLight)),
+                  ),
                 ),
               ),
               for (final m in t.round(r))
                 Positioned(
-                  left: (r - 1) * (cardW + gapX),
-                  top: headH +
-                      (m.slot + 0.5) * unit * (1 << (r - 1)) -
-                      cardH / 2,
+                  left: g.x(r),
+                  top: g.y(r, m.slot) - cardH / 2,
                   width: cardW,
                   height: cardH,
                   child: _MatchCard(
                     t: t,
                     m: m,
                     me: me,
+                    lit: highlight != null &&
+                        highlight!.round == m.round &&
+                        highlight!.slot == m.slot,
                     onTap: onMatch != null && m.playable
                         ? () => onMatch!(m)
                         : null,
                   ),
                 ),
             ],
+            if (!compact) ...[
+              Positioned(
+                left: g.x(t.rounds + 1),
+                top: 0,
+                width: cardW,
+                height: headH,
+                child: Center(
+                  child: FittedBox(
+                    child: Text('VAINQUEUR',
+                        style: Tv.title(13, color: Tv.goldLight)),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: g.x(t.rounds + 1),
+                top: g.y(t.rounds, 0) - (cardH + 30) / 2,
+                width: cardW,
+                height: cardH + 30,
+                child: _ChampionBox(player: t.player(t.winner)),
+              ),
+            ],
           ],
         ),
       );
       if (fit) {
-        return Padding(
-          padding: const EdgeInsets.all(8),
-          child: FittedBox(fit: BoxFit.contain, child: box),
-        );
+        return Center(child: FittedBox(fit: BoxFit.contain, child: box));
       }
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: SingleChildScrollView(child: box),
-      );
+      if (scroll) {
+        return SingleChildScrollView(child: Center(child: box));
+      }
+      return Center(child: box);
     });
   }
 }
 
+/// Positions du tableau.
+class _Geo {
+  final double cardW, cardH, gapX, headH, unit;
+  const _Geo(this.cardW, this.cardH, this.gapX, this.headH, this.unit);
+  double x(int r) => (r - 1) * (cardW + gapX);
+  double y(int r, int slot) => headH + (slot + 0.5) * unit * (1 << (r - 1));
+}
+
 class _LinesPainter extends CustomPainter {
   final Tournament t;
-  final double unit;
-  _LinesPainter(this.t, this.unit);
+  final _Geo g;
+  final bool champion;
+  _LinesPainter(this.t, this.g, this.champion);
 
   @override
   void paint(Canvas canvas, Size size) {
-    const cw = _Bracket.cardW, gx = _Bracket.gapX, hh = _Bracket.headH;
     final p = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
-      ..strokeWidth = 1.5
+      ..color = Colors.white.withValues(alpha: 0.32)
+      ..strokeWidth = 1.4
       ..style = PaintingStyle.stroke;
     final lit = Paint()
       ..color = Tv.gold
-      ..strokeWidth = 2
+      ..strokeWidth = 2.2
       ..style = PaintingStyle.stroke;
     for (var r = 1; r < t.rounds; r++) {
       for (final m in t.round(r)) {
-        final y = hh + (m.slot + 0.5) * unit * (1 << (r - 1));
-        final ny = hh + (m.slot ~/ 2 + 0.5) * unit * (1 << r);
-        final x0 = (r - 1) * (cw + gx) + cw;
-        final x1 = x0 + gx;
+        final y = g.y(r, m.slot);
+        final ny = g.y(r + 1, m.slot ~/ 2);
+        final x0 = g.x(r) + g.cardW;
         final path = Path()
           ..moveTo(x0, y)
-          ..lineTo(x0 + gx / 2, y)
-          ..lineTo(x0 + gx / 2, ny)
-          ..lineTo(x1, ny);
+          ..lineTo(x0 + g.gapX / 2, y)
+          ..lineTo(x0 + g.gapX / 2, ny)
+          ..lineTo(x0 + g.gapX, ny);
         canvas.drawPath(path, m.winner != null ? lit : p);
       }
+    }
+    if (champion) {
+      final y = g.y(t.rounds, 0);
+      final x0 = g.x(t.rounds) + g.cardW;
+      canvas.drawLine(
+          Offset(x0, y), Offset(x0 + g.gapX, y), t.winner != null ? lit : p);
     }
   }
 
@@ -1050,78 +1443,159 @@ class _LinesPainter extends CustomPainter {
   bool shouldRepaint(_LinesPainter o) => true;
 }
 
-class _MatchCard extends StatelessWidget {
-  final Tournament t;
-  final TnMatch m;
-  final int? me;
-  final VoidCallback? onTap;
-  const _MatchCard(
-      {required this.t, required this.m, required this.me, this.onTap});
+/// Case du vainqueur, au bout du tableau.
+class _ChampionBox extends StatelessWidget {
+  final TnPlayer? player;
+  const _ChampionBox({required this.player});
 
   @override
   Widget build(BuildContext context) {
-    final mine = m.playable && (m.a == me || m.b == me);
-    Widget line(int? id, {bool byeLine = false}) {
-      final p = t.player(id);
-      final won = id != null && m.winner == id;
-      final lost = m.winner != null && id != null && !won;
-      return Expanded(
-        child: Opacity(
-          opacity: lost ? 0.45 : 1,
-          child: Row(
-            children: [
-              if (p != null)
-                PlayerAvatar(id: p.key, name: p.name, color: p.color, size: 20)
-              else
-                const SizedBox(width: 20),
-              const SizedBox(width: 6),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                      p?.name.toUpperCase() ?? (byeLine ? 'EXEMPT' : 'À VENIR'),
-                      style: Tv.title(15,
-                          color: won
-                              ? Tv.goldLight
-                              : p == null
-                                  ? Tv.muted
-                                  : Tv.text)),
-                ),
-              ),
-              if (won)
-                Icon(m.forfeit ? Icons.flag : Icons.check_circle,
-                    size: 16, color: Tv.gold),
-            ],
-          ),
+    final p = player;
+    return Container(
+      key: const ValueKey('tn-champion'),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Tv.gold, width: p != null ? 2 : 1),
+        gradient: RadialGradient(
+          center: const Alignment(0, -.4),
+          radius: 1.1,
+          colors: [
+            Tv.gold.withValues(alpha: p != null ? .5 : .3),
+            const Color(0xD914120A),
+          ],
         ),
-      );
-    }
-
-    return InkWell(
-      key: ValueKey('tn-match-${m.round}-${m.slot}'),
-      borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-        decoration: Glass.deco(r: 10, shadow: false).copyWith(
-            border: Border.all(
-                color: mine
-                    ? Tv.green
-                    : m.winner != null
-                        ? Tv.gold.withValues(alpha: 0.6)
-                        : Tv.line,
-                width: mine ? 2 : 1)),
-        foregroundDecoration: Glass.sheen(10),
+        boxShadow: p == null
+            ? null
+            : [
+                BoxShadow(color: Tv.gold.withValues(alpha: .45), blurRadius: 16)
+              ],
+      ),
+      child: FittedBox(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            line(m.a),
-            Divider(height: 1, color: Tv.line),
-            line(m.b, byeLine: m.bye),
+            Icon(Icons.emoji_events, size: 30, color: Tv.goldLight),
+            if (p == null)
+              Text('À VENIR', style: Tv.title(15, color: Tv.muted))
+            else
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PlayerAvatar(
+                      id: p.key, name: p.name, color: p.color, size: 22),
+                  const SizedBox(width: 6),
+                  Text(p.name.toUpperCase(),
+                      style: Tv.title(17, color: Tv.goldLight)),
+                ],
+              ),
           ],
         ),
       ),
     );
+  }
+}
+
+class _MatchCard extends StatelessWidget {
+  final Tournament t;
+  final TnMatch m;
+  final int? me;
+  final bool lit;
+  final VoidCallback? onTap;
+  const _MatchCard(
+      {required this.t,
+      required this.m,
+      required this.me,
+      this.lit = false,
+      this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = m.playable && (m.a == me || m.b == me);
+    final glow = lit || mine;
+    return LayoutBuilder(builder: (context, c) {
+      final lineH = (c.maxHeight - 2) / 2;
+      final av = (lineH - 6).clamp(12.0, 30.0);
+      Widget line(int? id, {bool byeLine = false}) {
+        final p = t.player(id);
+        final won = id != null && m.winner == id;
+        final lost = m.winner != null && id != null && !won;
+        return Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: won
+                ? BoxDecoration(
+                    gradient: LinearGradient(colors: [
+                    Tv.gold.withValues(alpha: .28),
+                    Colors.transparent
+                  ]))
+                : null,
+            child: Opacity(
+              opacity: lost ? 0.42 : 1,
+              child: Row(
+                children: [
+                  if (p != null)
+                    PlayerAvatar(
+                        id: p.key, name: p.name, color: p.color, size: av)
+                  else
+                    SizedBox(width: av),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                          p?.name.toUpperCase() ??
+                              (byeLine ? 'EXEMPT' : 'À VENIR'),
+                          style: Tv.title((lineH * .62).clamp(11.0, 22.0),
+                              color: won
+                                  ? Tv.goldLight
+                                  : p == null
+                                      ? Tv.muted
+                                      : Tv.text)),
+                    ),
+                  ),
+                  if (won)
+                    Icon(m.forfeit ? Icons.flag : Icons.check_circle,
+                        size: (lineH * .55).clamp(11.0, 16.0), color: Tv.gold),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
+      return InkWell(
+        key: ValueKey('tn-match-${m.round}-${m.slot}'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: Glass.deco(r: 8, shadow: false).copyWith(
+              border: Border.all(
+                  color: glow
+                      ? Tv.gold
+                      : m.winner != null
+                          ? Tv.gold.withValues(alpha: 0.55)
+                          : Tv.line,
+                  width: glow ? 2 : 1),
+              boxShadow: glow
+                  ? [
+                      BoxShadow(
+                          color: Tv.gold.withValues(alpha: .45), blurRadius: 12)
+                    ]
+                  : null),
+          foregroundDecoration: Glass.sheen(8),
+          child: Column(
+            children: [
+              line(m.a),
+              Divider(height: 1, color: Tv.line),
+              line(m.b, byeLine: m.bye),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }
 
@@ -1133,7 +1607,11 @@ class LocalTournamentPage extends StatefulWidget {
 
   /// Partie coupée à reprendre tout de suite : (partie, tour, emplacement).
   final (DartsGame, int, int)? resume;
-  const LocalTournamentPage({super.key, required this.uid, this.resume});
+
+  /// Lancer tout de suite le prochain match (JOUER depuis la liste).
+  final bool playNext;
+  const LocalTournamentPage(
+      {super.key, required this.uid, this.resume, this.playNext = false});
 
   @override
   State<LocalTournamentPage> createState() => _LocalTournamentPageState();
@@ -1151,6 +1629,11 @@ class _LocalTournamentPageState extends State<LocalTournamentPage> {
       _pushTv();
       final r = widget.resume;
       final lt = _lt;
+      if (widget.playNext && r == null && lt != null) {
+        final next = lt.view().nextMatch;
+        if (next != null) _play(next);
+        return;
+      }
       if (r == null || lt == null) return;
       final (game, round, slot) = r;
       final m =
@@ -1183,8 +1666,20 @@ class _LocalTournamentPageState extends State<LocalTournamentPage> {
             }
             final key = g.players[g.winners.first].id;
             final no = lt.players.indexWhere((p) => p.id == key) + 1;
+            // Medley : legs de chacun (classement du championnat)
+            (int, int)? legs;
+            if (g is MatchGame) {
+              int legsOf(int? n) {
+                if (n == null) return 0;
+                final i =
+                    g.players.indexWhere((p) => p.id == lt.playerNo(n).id);
+                return i < 0 ? 0 : g.legWinsOf(i);
+              }
+
+              legs = (legsOf(m.a), legsOf(m.b));
+            }
             if (no > 0) {
-              lt.advance(m.round, m.slot, no);
+              lt.advance(m.round, m.slot, no, legs: legs);
               store.save();
             }
           },
@@ -1287,57 +1782,166 @@ class _LocalTournamentPageState extends State<LocalTournamentPage> {
     }
     final t = lt.view();
     final next = t.nextMatch;
-    final champion = t.player(t.winner);
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 46,
-        title: Text(t.name.toUpperCase(), overflow: TextOverflow.ellipsis),
-        actions: [
-          Center(
-            child: Text(
-                '${t.label.toUpperCase()} · ${t.players.length} JOUEURS · À LA MAISON',
-                style: Tv.label(12, color: Tv.text)),
-          ),
-          IconButton(
-            tooltip: 'Supprimer le tournoi',
-            onPressed: _delete,
-            icon: const Icon(Icons.delete_outline),
-          ),
-          const HomeButton(),
-        ],
-      ),
-      body: Column(
+    if (lt.isLeague && (t.inLeague || !_showFinals)) {
+      return _leagueBuild(lt, t);
+    }
+    return _TournamentScaffold(
+      title: t.name,
+      sub: lt.isLeague
+          ? '${t.label} · phase finale du championnat'
+          : '${t.label} · ${plural(t.players.length, 'joueur')} · à la maison',
+      actions: [
+        if (lt.isLeague) ..._phaseTabs(),
+        IconButton(
+          tooltip: 'Supprimer le tournoi',
+          onPressed: _delete,
+          icon: const Icon(Icons.delete_outline),
+        ),
+      ],
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (champion != null)
-            _ChampionBanner(champion: champion)
-          else if (next != null)
-            _Banner(
-              color: Tv.green,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                        'PROCHAIN MATCH (${t.roundName(next.round)}) : '
-                        '${t.player(next.a)!.name.toUpperCase()} CONTRE '
-                        '${t.player(next.b)!.name.toUpperCase()}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Tv.title(18)),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton.icon(
-                    key: const ValueKey('tn-play'),
-                    onPressed: () => _play(next),
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('JOUER'),
-                  ),
-                ],
-              ),
-            ),
           Expanded(
-            child: _Bracket(t: t, me: null, onMatch: _matchSheet),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+              child: _Bracket(
+                  t: t, me: null, onMatch: _matchSheet, highlight: next),
+            ),
           ),
+          _MatchStrip(
+            t: t,
+            match: next,
+            label: 'PROCHAIN MATCH',
+            playKey: 'tn-play',
+            big: true,
+            onPlay: next == null ? null : () => _play(next),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Championnat : classement à gauche, matchs par journée à droite.
+  /// Après le championnat, onglets CLASSEMENT / PHASE FINALE.
+  bool _showFinals = true;
+
+  List<Widget> _phaseTabs() => [
+        for (final (fin, label) in [
+          (false, 'CLASSEMENT'),
+          (true, 'PHASE FINALE')
+        ])
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: TextButton(
+              key: ValueKey(fin ? 'phase-finals' : 'phase-league'),
+              onPressed: () => setState(() => _showFinals = fin),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                backgroundColor: _showFinals == fin ? Tv.gold : Tv.panel2,
+                side: BorderSide(color: _showFinals == fin ? Tv.gold : Tv.line),
+              ),
+              child: Text(label,
+                  style: Tv.title(13,
+                      color: _showFinals == fin ? Colors.black : Tv.text)),
+            ),
+          ),
+      ];
+
+  Widget _leagueBuild(LocalTournament lt, Tournament t) {
+    final next = t.nextMatch;
+    final played = lt.league.where((m) => m['winner'] != null).length;
+    // phase finale commencée : on regarde le classement final
+    final view = lt.finalsStarted
+        ? Tournament(
+            local: true,
+            id: 0,
+            name: t.name,
+            size: t.size,
+            label: t.label,
+            status: t.status,
+            rounds: 0,
+            owner: 0,
+            winner: lt.finals == 0 ? t.winner : null,
+            game: t.game,
+            players: t.players,
+            league: true,
+            finals: lt.finals,
+            standings: t.standings,
+            matches: [
+                for (final m in lt.league)
+                  TnMatch(
+                      round: LocalTournament.kLeagueRound + (m['d'] as int),
+                      slot: m['s'] as int,
+                      a: m['a'] as int,
+                      b: m['b'] as int,
+                      winner: m['winner'] as int?,
+                      forfeit: m['forfeit'] == true,
+                      legsA: m['la'] as int?,
+                      legsB: m['lb'] as int?)
+              ])
+        : t;
+    return _TournamentScaffold(
+      title: t.name,
+      sub: '${t.label} · championnat · $played/${lt.league.length} matchs',
+      actions: [
+        if (lt.finalsStarted) ..._phaseTabs(),
+        IconButton(
+          tooltip: 'Supprimer le tournoi',
+          onPressed: _delete,
+          icon: const Icon(Icons.delete_outline),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 11,
+                  child: GlassBox(
+                    radius: 12,
+                    shadow: false,
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+                    child: _LeagueTable(t: view),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 9,
+                  child: _LeagueMatches(
+                      t: view,
+                      next: lt.finalsStarted ? null : next,
+                      onTap: lt.finalsStarted ? null : _matchSheet),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (lt.finalsStarted && t.winner == null)
+            _MatchStrip(
+              t: t,
+              match: next,
+              label: 'PHASE FINALE',
+              playKey: 'tn-play',
+              big: true,
+              onPlay: next == null
+                  ? null
+                  : () {
+                      setState(() => _showFinals = true);
+                      _play(next);
+                    },
+            )
+          else
+            _MatchStrip(
+              t: t,
+              match: next,
+              label: 'PROCHAIN MATCH',
+              playKey: 'tn-play',
+              big: true,
+              onPlay: next == null ? null : () => _play(next),
+            ),
         ],
       ),
     );
@@ -1438,9 +2042,247 @@ class _TvTournamentViewState extends State<TvTournamentView> {
                   style: Tv.title(24)),
             ),
           const SizedBox(height: 6),
-          Expanded(child: _Bracket(t: t, me: null, fit: true)),
+          Expanded(
+              child: t.inLeague
+                  ? _LeagueTable(t: t, scale: 1.4)
+                  : _Bracket(t: t, me: null, fit: true)),
         ],
       ),
+    );
+  }
+}
+
+/// Classement d'un championnat (page, aperçu, TV) : rang, joueur, joués,
+/// victoires, défaites, différence de legs, points. Les qualifiés pour la
+/// phase finale ont un liseré or.
+class _LeagueTable extends StatelessWidget {
+  final Tournament t;
+  final double scale;
+  const _LeagueTable({required this.t, this.scale = 1});
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = t.standings;
+    return LayoutBuilder(builder: (context, c) {
+      // hauteur de ligne : tout tient si possible
+      final note = t.finals > 0 && t.inLeague ? 18 * scale : 0.0;
+      final lineH =
+          ((c.maxHeight - 26 * scale - note) / math.max(rows.length, 1) - 2)
+              .clamp(20.0 * scale, 44.0 * scale);
+      final fs = (lineH * .52).clamp(11.0, 26.0);
+      TextStyle st(Color col, {bool bold = false}) => Tv.title(fs, color: col)
+          .copyWith(fontWeight: bold ? FontWeight.w800 : FontWeight.w700);
+      Widget num(String v, {Color? col, bool bold = false, double w = 1}) =>
+          SizedBox(
+              width: 34 * scale * w,
+              child: Text(v,
+                  textAlign: TextAlign.center,
+                  style: st(col ?? Tv.text, bold: bold)));
+      final head = SizedBox(
+        height: 24 * scale,
+        child: Row(
+          children: [
+            SizedBox(width: 30 * scale),
+            Expanded(
+                child: Text('CLASSEMENT',
+                    style: Tv.label(11 * scale, color: Tv.goldLight))),
+            for (final h in ['J', 'V', 'D'])
+              SizedBox(
+                  width: 34 * scale,
+                  child: Text(h,
+                      textAlign: TextAlign.center,
+                      style: Tv.label(11 * scale))),
+            SizedBox(
+                width: 44 * scale,
+                child: Text('+/−',
+                    textAlign: TextAlign.center, style: Tv.label(11 * scale))),
+            SizedBox(
+                width: 44 * scale,
+                child: Text('PTS',
+                    textAlign: TextAlign.center,
+                    style: Tv.label(11 * scale, color: Tv.goldLight))),
+          ],
+        ),
+      );
+      final list = [
+        for (final (i, r) in rows.indexed)
+          Builder(builder: (_) {
+            final p = t.player(r.no)!;
+            final qualified = t.finals > 0 && i < t.finals;
+            final champ = t.winner == r.no;
+            return Container(
+              key: ValueKey('league-row-${r.no}'),
+              height: lineH,
+              margin: const EdgeInsets.only(bottom: 2),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                gradient: i == 0 || champ
+                    ? LinearGradient(colors: [
+                        Tv.gold.withValues(alpha: .3),
+                        Colors.transparent
+                      ])
+                    : null,
+                color: i == 0 ? null : Colors.white.withValues(alpha: .04),
+                border: Border(
+                    left: BorderSide(
+                        color: qualified ? Tv.gold : Colors.transparent,
+                        width: 3)),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                      width: 27 * scale,
+                      child: Text('${i + 1}',
+                          textAlign: TextAlign.center,
+                          style: st(i == 0 ? Tv.goldLight : Tv.muted,
+                              bold: true))),
+                  PlayerAvatar(
+                      id: p.key, name: p.name, color: p.color, size: lineH - 8),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(p.name.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: st(Tv.text, bold: true)),
+                  ),
+                  if (champ)
+                    Icon(Icons.emoji_events,
+                        size: lineH * .6, color: Tv.goldLight),
+                  num('${r.played}', col: Tv.muted),
+                  num('${r.won}'),
+                  num('${r.lost}', col: Tv.muted),
+                  num(r.diff > 0 ? '+${r.diff}' : '${r.diff}',
+                      col: Tv.muted, w: 44 / 34),
+                  num('${r.points}', col: Tv.goldLight, bold: true, w: 44 / 34),
+                ],
+              ),
+            );
+          }),
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          head,
+          Expanded(
+            child: ListView(padding: EdgeInsets.zero, children: list),
+          ),
+          if (t.finals > 0 && t.inLeague)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                  t.finals == 4
+                      ? 'Les 4 premiers jouent les demi-finales (1-4, 2-3).'
+                      : 'Les 2 premiers jouent la finale.',
+                  style: Tv.label(11 * scale, color: Tv.goldLight)),
+            ),
+        ],
+      );
+    });
+  }
+}
+
+/// Matchs du championnat, par journée ; le prochain en or, résultats
+/// (legs ou ✔). Toucher un match à jouer = [onTap].
+class _LeagueMatches extends StatelessWidget {
+  final Tournament t;
+  final TnMatch? next;
+  final void Function(TnMatch)? onTap;
+  const _LeagueMatches({required this.t, this.next, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final days = <int, List<TnMatch>>{};
+    for (final m in t.matches.where((m) => m.isLeague)) {
+      days.putIfAbsent(m.round, () => []).add(m);
+    }
+    Widget side(int? id, bool right, bool won, bool lost) {
+      final p = t.player(id);
+      final name = Flexible(
+        child: Text(p?.name.toUpperCase() ?? '?',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: right ? TextAlign.right : TextAlign.left,
+            style: Tv.title(14, color: won ? Tv.goldLight : Tv.text)),
+      );
+      final av = p == null
+          ? const SizedBox()
+          : PlayerAvatar(id: p.key, name: p.name, color: p.color, size: 20);
+      return Expanded(
+        child: Opacity(
+          opacity: lost ? .45 : 1,
+          child: Row(
+            mainAxisAlignment:
+                right ? MainAxisAlignment.end : MainAxisAlignment.start,
+            children: right
+                ? [name, const SizedBox(width: 5), av]
+                : [av, const SizedBox(width: 5), name],
+          ),
+        ),
+      );
+    }
+
+    return ListView(
+      key: const ValueKey('league-matches'),
+      padding: EdgeInsets.zero,
+      children: [
+        for (final d in days.keys.toList()..sort()) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 3),
+            child:
+                Text(t.roundName(d), style: Tv.label(11, color: Tv.goldLight)),
+          ),
+          for (final m in days[d]!)
+            Builder(builder: (_) {
+              final isNext = next != null &&
+                  next!.round == m.round &&
+                  next!.slot == m.slot;
+              final done = m.winner != null;
+              final score = !done
+                  ? 'VS'
+                  : m.forfeit
+                      ? 'F'
+                      : '${m.legsA ?? (m.winner == m.a ? 1 : 0)}'
+                          ' - ${m.legsB ?? (m.winner == m.b ? 1 : 0)}';
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Tappable(
+                  onTap: onTap != null && m.playable ? () => onTap!(m) : null,
+                  child: Container(
+                    key: ValueKey('league-match-${m.round}-${m.slot}'),
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: Glass.deco(r: 8, shadow: false).copyWith(
+                        border: Border.all(
+                            color: isNext ? Tv.gold : Tv.line,
+                            width: isNext ? 2 : 1),
+                        boxShadow: isNext
+                            ? [
+                                BoxShadow(
+                                    color: Tv.gold.withValues(alpha: .4),
+                                    blurRadius: 10)
+                              ]
+                            : null),
+                    child: Row(
+                      children: [
+                        side(m.a, false, done && m.winner == m.a,
+                            done && m.winner != m.a),
+                        SizedBox(
+                          width: 46,
+                          child: Text(score,
+                              textAlign: TextAlign.center,
+                              style: Tv.title(14,
+                                  color: done ? Tv.goldLight : Tv.muted)),
+                        ),
+                        side(m.b, true, done && m.winner == m.b,
+                            done && m.winner != m.b),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+        ],
+      ],
     );
   }
 }

@@ -13,6 +13,7 @@ import '../game/personas.dart';
 import '../game/practice.dart';
 import '../game/x01.dart';
 import '../players.dart';
+import '../tournament.dart' show defaultTournamentName;
 import 'account_page.dart';
 import 'game_page.dart';
 import 'persona_sheet.dart';
@@ -161,6 +162,9 @@ class _SetupPageState extends State<SetupPage> {
     super.initState();
     // Hors partie : les couleurs des comptes
     store.gameColors.clear();
+    // Nom de tournoi déjà rempli (modifiable) : on peut lancer sans rien
+    // taper
+    if (widget.tournament) _tnName.text = defaultTournamentName();
     _load();
   }
 
@@ -334,7 +338,7 @@ class _SetupPageState extends State<SetupPage> {
 
   bool get _cricketOn => _kind == 'cricket';
   int get _maxPlayers => widget.tournament
-      ? 16
+      ? (_localTournament && _tnLeague ? 10 : 16)
       : _cricketOn
           ? _maxPlayersCricket
           : _practiceOn && !_online
@@ -343,11 +347,13 @@ class _SetupPageState extends State<SetupPage> {
                   : _maxPlayersDefault)
               : _maxPlayersDefault;
 
-  int get _minPlayers => _localTournament || _teams
-      ? 2
-      : _practiceOn
-          ? _pInfo.minPlayers
-          : 1;
+  int get _minPlayers => _localTournament && _tnLeague
+      ? (_tnFinals == 4 ? 4 : 3)
+      : _localTournament || _teams
+          ? 2
+          : _practiceOn
+              ? _pInfo.minPlayers
+              : 1;
 
   /// Rappel du nombre de joueurs du jeu, en rouge quand il n'est pas bon
   /// (sinon le bouton LANCER grisé n'est pas compris).
@@ -463,6 +469,16 @@ class _SetupPageState extends State<SetupPage> {
               ? 'Invité ${id.substring(6)}'
               : store.byId(id)?.name ?? '?');
 
+  /// Joueur virtuel adaptatif : son niveau suit celui des humains de la
+  /// partie (`Bot.target`), contrairement aux adversaires à niveau fixe.
+  void _addBot() {
+    var n = 1;
+    while (_selected.contains('guest-bot$n')) {
+      n++;
+    }
+    _select('guest-bot$n');
+  }
+
   void _addGuest() {
     var n = 1;
     while (_selected.contains('guest-$n')) {
@@ -522,7 +538,11 @@ class _SetupPageState extends State<SetupPage> {
     if (n == 0) return 'Ajoute au moins un joueur';
     if (_localTournament) {
       if (n < 2) return 'Il faut au moins 2 joueurs';
-      if (_tnName.text.trim().isEmpty) return 'Donne un nom au tournoi';
+      if (_tnLeague && n < 3) return 'Championnat : 3 joueurs minimum';
+      if (_tnLeague && n > 10) return 'Championnat : 10 joueurs maximum';
+      if (_tnLeague && _tnFinals == 4 && n < 4) {
+        return 'Demi-finales : 4 joueurs minimum';
+      }
     }
     if (n > _maxPlayers) return '$_maxPlayers joueurs maximum pour ce jeu';
     if (_practiceOn) {
@@ -653,6 +673,12 @@ class _SetupPageState extends State<SetupPage> {
                     onPressed: full ? null : () => act(_addGuest),
                   ),
                   ActionChip(
+                    key: const ValueKey('add-bot'),
+                    avatar: const Icon(Icons.smart_toy_outlined, size: 20),
+                    label: Text('Virtuel adaptatif', style: Tv.title(16)),
+                    onPressed: full ? null : () => act(_addBot),
+                  ),
+                  ActionChip(
                     key: const ValueKey('add-persona'),
                     avatar: const Icon(Icons.sports_kabaddi, size: 20),
                     label: Text('Adversaires', style: Tv.title(16)),
@@ -677,8 +703,10 @@ class _SetupPageState extends State<SetupPage> {
                   ),
                 ],
               ),
-              const SetupNote('Invités et adversaires virtuels jouent sans '
-                  'stats. Bats un adversaire pour débloquer le suivant.'),
+              const SetupNote('Le virtuel adaptatif joue à ton niveau (il '
+                  'suit ton rang et ta partie). Invités et virtuels jouent '
+                  'sans stats. Bats un adversaire pour débloquer le '
+                  'suivant.'),
             ],
           ),
         );
@@ -782,8 +810,10 @@ class _SetupPageState extends State<SetupPage> {
       Navigator.pop(context, {
         'game': g.toJson(),
         'label': _gameName,
-        'name': _tnName.text.trim(),
+        'name': _tnTitle,
         'players': [for (final p in players) p.toJson()],
+        'league': _tnLeague,
+        'finals': _tnLeague ? _tnFinals : 0,
       });
       return;
     }
@@ -1323,6 +1353,7 @@ class _SetupPageState extends State<SetupPage> {
                                 child: TextField(
                                   key: const ValueKey('tn-name'),
                                   controller: _tnName,
+                                  onTap: _selectDefaultName,
                                   maxLength: 40,
                                   textCapitalization:
                                       TextCapitalization.sentences,
@@ -1335,6 +1366,30 @@ class _SetupPageState extends State<SetupPage> {
                                   onChanged: (_) => setState(() {}),
                                 ),
                               ),
+                            if (_localTournament) ...[
+                              SetupPick<bool>(
+                                  key: const ValueKey('tn-format'),
+                                  label: 'Format',
+                                  value: _tnLeague,
+                                  values: const [false, true],
+                                  text: (l) =>
+                                      l ? 'Championnat' : 'Élimination directe',
+                                  onChanged: (v) =>
+                                      setState(() => _tnLeague = v)),
+                              if (_tnLeague)
+                                SetupPick<int>(
+                                    key: const ValueKey('tn-finals'),
+                                    label: 'Fin',
+                                    value: _tnFinals,
+                                    values: const [0, 2, 4],
+                                    text: (f) => switch (f) {
+                                          0 => 'Classement final',
+                                          2 => 'Finale des 2 premiers',
+                                          _ => 'Demi-finales des 4 premiers',
+                                        },
+                                    onChanged: (v) =>
+                                        setState(() => _tnFinals = v)),
+                            ],
                             ..._gameItems(),
                           ],
                         ),
@@ -1468,9 +1523,7 @@ class _SetupPageState extends State<SetupPage> {
                                   ? const ValueKey('online-challenge')
                                   : null,
                       onPressed: widget.tournament && _online
-                          ? (_tnName.text.trim().isEmpty
-                              ? null
-                              : _createTournament)
+                          ? _createTournament
                           : problem == null
                               ? _startGame
                               : null,
@@ -1511,6 +1564,26 @@ class _SetupPageState extends State<SetupPage> {
   }
 
   final _tnName = TextEditingController();
+
+  /// Tournoi à la maison : championnat (tout le monde rencontre tout le
+  /// monde) et sa fin (0 classement, 2 finale, 4 demi-finales).
+  bool _tnLeague = false;
+  int _tnFinals = 0;
+
+  /// Nom du tournoi : celui tapé, sinon le nom par défaut.
+  String get _tnTitle => _tnName.text.trim().isEmpty
+      ? defaultTournamentName()
+      : _tnName.text.trim();
+
+  /// Premier toucher sur le nom par défaut : tout est sélectionné, on tape
+  /// directement le nouveau nom.
+  void _selectDefaultName() {
+    if (_tnName.text == defaultTournamentName()) {
+      _tnName.selection =
+          TextSelection(baseOffset: 0, extentOffset: _tnName.text.length);
+    }
+  }
+
   int _tnSize = 8;
 
   @override
@@ -1531,7 +1604,7 @@ class _SetupPageState extends State<SetupPage> {
     Navigator.pop(context, {
       'game': g.toJson(),
       'label': _gameName,
-      'name': _tnName.text.trim(),
+      'name': _tnTitle,
       'size': _tnSize,
     });
   }
@@ -1561,6 +1634,7 @@ class _SetupPageState extends State<SetupPage> {
             child: TextField(
               key: const ValueKey('tn-name'),
               controller: _tnName,
+              onTap: _selectDefaultName,
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.48
+
+- **Écrans Tournois refaits** (maquettes choisies) : liste « Liste + aperçu » = onglets À LA MAISON / EN LIGNE dans le bandeau, tournois à gauche (état, « à toi de jouer »), tournoi choisi à droite avec son prochain match, JOUER direct et l'aperçu du tableau (le toucher une 2e fois l'ouvre). Tableau en « arbre ajusté » : tient dans l'écran sans défiler (cases plus petites à 16 joueurs), case du VAINQUEUR au bout, prochain match surligné, bandeau retour / accueil, fond assombri, prochain match + JOUER en bas.
+- **Championnat à la maison** (« tout le monde rencontre tout le monde ») : format au choix à la création (Élimination directe / Championnat, 3 à 10 joueurs). Calendrier par journées (chaque paire une fois, un exempt par journée si impair), classement (2 points par victoire, départage à la différence de legs du Medley, legs gagnés puis confrontation directe), page classement + matchs par journée, JOUER sur le prochain match, forfait possible. Fin au choix : classement final, finale des 2 premiers ou demi-finales des 4 premiers (1-4, 2-3) avec onglets CLASSEMENT / PHASE FINALE. Classement aussi dans l'aperçu de la liste et sur la TV.
+- **Nom de tournoi par défaut** (« Tournoi du 16/12 », numéroté s'il existe déjà) : déjà rempli et modifiable (un toucher le sélectionne pour le remplacer), on peut créer le tournoi sans rien taper.
+- **Joueur virtuel adaptatif de retour** : bouton « Virtuel adaptatif » dans Ajouter des joueurs (à côté des Adversaires). Son niveau suit celui des humains de la partie : leur rang au départ, puis ce qu'ils lancent vraiment, de plus en plus au fil des manches. On peut en mettre plusieurs (Virtuel 1, 2…).
+
 ## v0.6.47
 
 - **Mosaïque des jeux sur tablette** : le nombre de rangées est choisi pour avoir les plus grandes tuiles qui tiennent dans l'écran (Cricket en 5 + 4 au lieu d'une seule rangée de petites tuiles, 01 en 3 + 2, Medley en 3 + 3 aussi grand que le Cricket). Téléphone inchangé, sauf le Medley qui tient maintenant sans défiler.
